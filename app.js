@@ -1,44 +1,36 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createCharacter, changeHairColor, changeTopColor, changeBottomColor, changeShoeColor, changeSkinColor, changeIrisColor, changeOuterwearColor, hideOuterwear, showGlasses, hideGlasses, showHeadset, hideHeadset, showRibbon, hideRibbon, setHairStyle, setBodyScale } from './vrm-character.js';
+import { createCharacter, changeHairColor, changeTopColor, changeBottomColor, changeShoeColor, changeSkinColor, changeIrisColor, changeOuterwearColor, hideOuterwear, showGlasses, hideGlasses, showHeadset, hideHeadset, showRibbon, hideRibbon, setHairStyle, setBodyScale, swapPart, getAvailableParts, setNHScale, setEyeTransform } from './vrm-character.js';
 
 // ===== Real Item Data =====
-// Each item: { id, label, emoji, colors?, apply: { target, color } }
-// apply.target tells applyItemToCharacter what to change
-// Preset items have apply: { preset: true, values: {...} } to set multiple at once
+const NH = 'models/character-assets/neurohacker/';
 
-// Hair items now include style + color. gender: 'female'|'male'|'unisex'
+// Hair items: each loads a 3D hair model + applies a color
+// 'hair+color' target handled specially in applyItemToCharacter
 const HAIR_ITEMS = [
   { id: 'hair-reset', type: 'reset' },
-  // Female styles
-  { id: 'hair-f0', label: 'Bob Black',       emoji: '💇‍♀️', colors: ['#1c1318'], gender: 'female', apply: { target: 'hairstyle', style: 'bob', color: 0x1c1318 } },
-  { id: 'hair-f1', label: 'Bob Brown',       emoji: '💇‍♀️', colors: ['#8b4513'], gender: 'female', apply: { target: 'hairstyle', style: 'bob', color: 0x8b4513 } },
-  { id: 'hair-f2', label: 'Bob Blonde',      emoji: '💇‍♀️', colors: ['#c4a35a'], gender: 'female', apply: { target: 'hairstyle', style: 'bob', color: 0xc4a35a } },
-  { id: 'hair-f3', label: 'Long Black',      emoji: '💇‍♀️', colors: ['#1c1318'], gender: 'female', apply: { target: 'hairstyle', style: 'long', color: 0x1c1318 } },
-  { id: 'hair-f4', label: 'Long Brown',      emoji: '💇‍♀️', colors: ['#3d2010'], gender: 'female', apply: { target: 'hairstyle', style: 'long', color: 0x3d2010 } },
-  { id: 'hair-f5', label: 'Long Wine',       emoji: '💇‍♀️', colors: ['#722f37'], gender: 'female', apply: { target: 'hairstyle', style: 'long', color: 0x722f37 } },
-  { id: 'hair-f6', label: 'Ponytail Black',  emoji: '💇‍♀️', colors: ['#1c1318'], gender: 'female', apply: { target: 'hairstyle', style: 'ponytail', color: 0x1c1318 } },
-  { id: 'hair-f7', label: 'Ponytail Brown',  emoji: '💇‍♀️', colors: ['#8b4513'], gender: 'female', apply: { target: 'hairstyle', style: 'ponytail', color: 0x8b4513 } },
-  { id: 'hair-f8', label: 'Wavy Brown',      emoji: '💇‍♀️', colors: ['#3d2010'], gender: 'female', apply: { target: 'hairstyle', style: 'wavy', color: 0x3d2010 } },
-  { id: 'hair-f9', label: 'Wavy Auburn',     emoji: '💇‍♀️', colors: ['#6b2c0f'], gender: 'female', apply: { target: 'hairstyle', style: 'wavy', color: 0x6b2c0f } },
-  { id: 'hair-f10', label: 'Wavy Rose Gold', emoji: '💇‍♀️', colors: ['#b76e79'], gender: 'female', apply: { target: 'hairstyle', style: 'wavy', color: 0xb76e79 } },
-  { id: 'hair-f11', label: 'Ponytail Black', emoji: '💇‍♀️', colors: ['#1c1318'], gender: 'female', apply: { target: 'hairstyle', style: 'ponytail', color: 0x1c1318 } },
-  { id: 'hair-f12', label: 'Ponytail Brown', emoji: '💇‍♀️', colors: ['#8b4513'], gender: 'female', apply: { target: 'hairstyle', style: 'ponytail', color: 0x8b4513 } },
-  { id: 'hair-f13', label: 'Twin Tails Black', emoji: '💇‍♀️', colors: ['#1c1318'], gender: 'female', apply: { target: 'hairstyle', style: 'twin-tails', color: 0x1c1318 } },
-  { id: 'hair-f14', label: 'Twin Tails Brown', emoji: '💇‍♀️', colors: ['#8b4513'], gender: 'female', apply: { target: 'hairstyle', style: 'twin-tails', color: 0x8b4513 } },
-  { id: 'hair-f15', label: 'Bun Black',      emoji: '💇‍♀️', colors: ['#1c1318'], gender: 'female', apply: { target: 'hairstyle', style: 'bun', color: 0x1c1318 } },
-  { id: 'hair-f16', label: 'Bun Brown',      emoji: '💇‍♀️', colors: ['#8b4513'], gender: 'female', apply: { target: 'hairstyle', style: 'bun', color: 0x8b4513 } },
-  // Male styles
-  { id: 'hair-m0', label: 'Default Black',   emoji: '💇‍♂️', colors: ['#1c1318'], gender: 'male', apply: { target: 'hairstyle', style: 'bob', color: 0x1c1318 } },
-  { id: 'hair-m1', label: 'Default Brown',   emoji: '💇‍♂️', colors: ['#3d2010'], gender: 'male', apply: { target: 'hairstyle', style: 'bob', color: 0x3d2010 } },
-  { id: 'hair-m2', label: 'Messy Black',     emoji: '💇‍♂️', colors: ['#1c1318'], gender: 'male', apply: { target: 'hairstyle', style: 'short-messy', color: 0x1c1318 } },
-  { id: 'hair-m3', label: 'Messy Gray',      emoji: '💇‍♂️', colors: ['#808080'], gender: 'male', apply: { target: 'hairstyle', style: 'short-messy', color: 0x808080 } },
-  { id: 'hair-m4', label: 'Default Blonde',  emoji: '💇‍♂️', colors: ['#c4a35a'], gender: 'male', apply: { target: 'hairstyle', style: 'bob', color: 0xc4a35a } },
-  // Unisex styles
-  { id: 'hair-u0', label: 'Default Black',   emoji: '💇', colors: ['#1c1318'], gender: 'unisex', apply: { target: 'hairstyle', style: 'bob', color: 0x1c1318 } },
-  { id: 'hair-u1', label: 'Default Brown',   emoji: '💇', colors: ['#8b4513'], gender: 'unisex', apply: { target: 'hairstyle', style: 'bob', color: 0x8b4513 } },
-  { id: 'hair-u2', label: 'Default Platinum',emoji: '💇', colors: ['#d4cfc8'], gender: 'unisex', apply: { target: 'hairstyle', style: 'bob', color: 0xd4cfc8 } },
-  { id: 'hair-u3', label: 'Default Silver',  emoji: '💇', colors: ['#c0c0c0'], gender: 'unisex', apply: { target: 'hairstyle', style: 'bob', color: 0xc0c0c0 } },
+  // 3D Hair styles (neurohacker) × color variants
+  { id: 'hair-0',  label: 'Hair 1 Black',       emoji: '💇', colors: ['#1c1318'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair1.vrm', color: 0x1c1318 } },
+  { id: 'hair-1',  label: 'Hair 1 Brown',       emoji: '💇', colors: ['#8b4513'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair1.vrm', color: 0x8b4513 } },
+  { id: 'hair-2',  label: 'Hair 2 Black',       emoji: '💇', colors: ['#1c1318'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair2.vrm', color: 0x1c1318 } },
+  { id: 'hair-3',  label: 'Hair 2 Brown',       emoji: '💇', colors: ['#8b4513'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair2.vrm', color: 0x8b4513 } },
+  { id: 'hair-4',  label: 'Hair 3 Black',       emoji: '💇', colors: ['#1c1318'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair3.vrm', color: 0x1c1318 } },
+  { id: 'hair-5',  label: 'Hair 3 Blonde',      emoji: '💇', colors: ['#c4a35a'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair3.vrm', color: 0xc4a35a } },
+  { id: 'hair-6',  label: 'Hair 4 Black',       emoji: '💇', colors: ['#1c1318'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair4.vrm', color: 0x1c1318 } },
+  { id: 'hair-7',  label: 'Hair 4 Wine',        emoji: '💇', colors: ['#722f37'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair4.vrm', color: 0x722f37 } },
+  { id: 'hair-8',  label: 'Hair 5 Black',       emoji: '💇', colors: ['#1c1318'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair5.vrm', color: 0x1c1318 } },
+  { id: 'hair-9',  label: 'Hair 5 Rose Gold',   emoji: '💇', colors: ['#b76e79'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hair5.vrm', color: 0xb76e79 } },
+  { id: 'hair-10', label: 'Short Black',        emoji: '💇', colors: ['#1c1318'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hairshort.vrm', color: 0x1c1318 } },
+  { id: 'hair-11', label: 'Short Brown',        emoji: '💇', colors: ['#3d2010'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/hairshort.vrm', color: 0x3d2010 } },
+  { id: 'hair-12', label: 'Short Gray',         emoji: '💇', colors: ['#808080'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/short.vrm', color: 0x808080 } },
+  { id: 'hair-13', label: 'Short Blonde',       emoji: '💇', colors: ['#c4a35a'], gender: 'unisex', apply: { target: 'hair+color', path: NH+'head/short.vrm', color: 0xc4a35a } },
+  { id: 'hair-14', label: 'Braided Black',      emoji: '💇', colors: ['#1c1318'], gender: 'female', apply: { target: 'hair+color', path: NH+'head/braided.vrm', color: 0x1c1318 } },
+  { id: 'hair-15', label: 'Braided Brown',      emoji: '💇', colors: ['#8b4513'], gender: 'female', apply: { target: 'hair+color', path: NH+'head/braided.vrm', color: 0x8b4513 } },
+  { id: 'hair-16', label: 'Straight Black',     emoji: '💇', colors: ['#1c1318'], gender: 'female', apply: { target: 'hair+color', path: NH+'head/straight.vrm', color: 0x1c1318 } },
+  { id: 'hair-17', label: 'Straight Brown',     emoji: '💇', colors: ['#3d2010'], gender: 'female', apply: { target: 'hair+color', path: NH+'head/straight.vrm', color: 0x3d2010 } },
+  { id: 'hair-18', label: 'Straight Down Black',emoji: '💇', colors: ['#1c1318'], gender: 'female', apply: { target: 'hair+color', path: NH+'head/straightdown.vrm', color: 0x1c1318 } },
+  { id: 'hair-19', label: 'Straight Down Blonde',emoji: '💇', colors: ['#c4a35a'], gender: 'female', apply: { target: 'hair+color', path: NH+'head/straightdown.vrm', color: 0xc4a35a } },
+  { id: 'hair-20', label: 'Straight Down Silver',emoji: '💇', colors: ['#c0c0c0'], gender: 'female', apply: { target: 'hair+color', path: NH+'head/straightdown.vrm', color: 0xc0c0c0 } },
 ];
 
 const SKIN_ITEMS = [
@@ -53,79 +45,186 @@ const SKIN_ITEMS = [
   { id: 'skin-7', label: 'Warm Beige', emoji: '🎨', colors: ['#e8c4a0'], apply: { target: 'skin', color: 0xe8c4a0 } },
 ];
 
+// Eyes: always uses neurohacker regulareyes.vrm, color variants change iris material
+const EYE_VRM = NH + 'eyes/regulareyes.vrm';
 const EYE_ITEMS = [
   { id: 'eye-reset', type: 'reset' },
-  { id: 'eye-0', label: 'Dark Brown',  emoji: '👁️', colors: ['#4a2a15'], apply: { target: 'iris', color: 0x4a2a15 } },
-  { id: 'eye-1', label: 'Hazel',       emoji: '👁️', colors: ['#8b6914'], apply: { target: 'iris', color: 0x8b6914 } },
-  { id: 'eye-2', label: 'Green',       emoji: '👁️', colors: ['#2e8b57'], apply: { target: 'iris', color: 0x2e8b57 } },
-  { id: 'eye-3', label: 'Blue',        emoji: '👁️', colors: ['#4682b4'], apply: { target: 'iris', color: 0x4682b4 } },
-  { id: 'eye-4', label: 'Gray',        emoji: '👁️', colors: ['#778899'], apply: { target: 'iris', color: 0x778899 } },
-  { id: 'eye-5', label: 'Amber',       emoji: '👁️', colors: ['#b8860b'], apply: { target: 'iris', color: 0xb8860b } },
-  { id: 'eye-6', label: 'Honey',       emoji: '👁️', colors: ['#daa520'], apply: { target: 'iris', color: 0xdaa520 } },
-  { id: 'eye-7', label: 'Violet',      emoji: '👁️', colors: ['#6b3fa0'], apply: { target: 'iris', color: 0x6b3fa0 } },
+  { id: 'eye-0',  label: 'Dark Brown',  emoji: '👁️', colors: ['#4a2a15'], apply: { target: 'eye+color', color: 0x4a2a15 } },
+  { id: 'eye-1',  label: 'Hazel',       emoji: '👁️', colors: ['#8b6914'], apply: { target: 'eye+color', color: 0x8b6914 } },
+  { id: 'eye-2',  label: 'Green',       emoji: '👁️', colors: ['#2e8b57'], apply: { target: 'eye+color', color: 0x2e8b57 } },
+  { id: 'eye-3',  label: 'Blue',        emoji: '👁️', colors: ['#4682b4'], apply: { target: 'eye+color', color: 0x4682b4 } },
+  { id: 'eye-4',  label: 'Gray',        emoji: '👁️', colors: ['#778899'], apply: { target: 'eye+color', color: 0x778899 } },
+  { id: 'eye-5',  label: 'Amber',       emoji: '👁️', colors: ['#b8860b'], apply: { target: 'eye+color', color: 0xb8860b } },
+  { id: 'eye-6',  label: 'Honey',       emoji: '👁️', colors: ['#daa520'], apply: { target: 'eye+color', color: 0xdaa520 } },
+  { id: 'eye-7',  label: 'Violet',      emoji: '👁️', colors: ['#6b3fa0'], apply: { target: 'eye+color', color: 0x6b3fa0 } },
+  { id: 'eye-8',  label: 'Teal',        emoji: '👁️', colors: ['#008080'], apply: { target: 'eye+color', color: 0x008080 } },
+  { id: 'eye-9',  label: 'Ice Blue',    emoji: '👁️', colors: ['#b0e0e6'], apply: { target: 'eye+color', color: 0xb0e0e6 } },
+  { id: 'eye-10', label: 'Emerald',     emoji: '👁️', colors: ['#50c878'], apply: { target: 'eye+color', color: 0x50c878 } },
+  { id: 'eye-11', label: 'Ruby',        emoji: '👁️', colors: ['#9b111e'], apply: { target: 'eye+color', color: 0x9b111e } },
+  { id: 'eye-12', label: 'Black',       emoji: '👁️', colors: ['#1a1a1a'], apply: { target: 'eye+color', color: 0x1a1a1a } },
 ];
 
+// ===== OUTFIT TAB ITEMS =====
 const TOP_ITEMS = [
   { id: 'top-reset', type: 'reset' },
-  { id: 'top-0', label: 'White Tee',        emoji: '👕', colors: ['#f5f0eb'], apply: { target: 'top', color: 0xf5f0eb } },
-  { id: 'top-1', label: 'Black Tee',        emoji: '👕', colors: ['#1a1a1a'], apply: { target: 'top', color: 0x1a1a1a } },
-  { id: 'top-2', label: 'Navy Shirt',       emoji: '👕', colors: ['#1a1a3e'], apply: { target: 'top', color: 0x1a1a3e } },
-  { id: 'top-3', label: 'Pink Blouse',      emoji: '👕', colors: ['#f0a0b0'], apply: { target: 'top', color: 0xf0a0b0 } },
-  { id: 'top-4', label: 'Sky Blue',         emoji: '👕', colors: ['#87ceeb'], apply: { target: 'top', color: 0x87ceeb } },
-  { id: 'top-5', label: 'Cream Knit',       emoji: '👕', colors: ['#f5deb3'], apply: { target: 'top', color: 0xf5deb3 } },
-  { id: 'top-6', label: 'Sage Green',       emoji: '👕', colors: ['#8fbc8f'], apply: { target: 'top', color: 0x8fbc8f } },
-  { id: 'top-7', label: 'Lavender',         emoji: '👕', colors: ['#b0a0d0'], apply: { target: 'top', color: 0xb0a0d0 } },
-  { id: 'top-8', label: 'Burgundy',         emoji: '👕', colors: ['#800020'], apply: { target: 'top', color: 0x800020 } },
-  { id: 'top-9', label: 'Camel',            emoji: '👕', colors: ['#c19a6b'], apply: { target: 'top', color: 0xc19a6b } },
-  { id: 'top-10', label: 'Coral',           emoji: '👕', colors: ['#ff7f50'], apply: { target: 'top', color: 0xff7f50 } },
-  { id: 'top-11', label: 'Charcoal',        emoji: '👕', colors: ['#36454f'], apply: { target: 'top', color: 0x36454f } },
-];
-
-const OUTER_ITEMS = [
-  { id: 'outer-reset', type: 'reset' },
-  { id: 'outer-0', label: 'Beige Jacket',    emoji: '🧥', colors: ['#d2b48c'], apply: { target: 'outerwear', color: 0xd2b48c } },
-  { id: 'outer-1', label: 'Black Blazer',    emoji: '🧥', colors: ['#1a1a1a'], apply: { target: 'outerwear', color: 0x1a1a1a } },
-  { id: 'outer-2', label: 'Denim Jacket',    emoji: '🧥', colors: ['#4682b4'], apply: { target: 'outerwear', color: 0x4682b4 } },
-  { id: 'outer-3', label: 'Olive Parka',     emoji: '🧥', colors: ['#556b2f'], apply: { target: 'outerwear', color: 0x556b2f } },
-  { id: 'outer-4', label: 'Ivory Coat',      emoji: '🧥', colors: ['#fffff0'], apply: { target: 'outerwear', color: 0xfffff0 } },
-  { id: 'outer-5', label: 'Camel Trench',    emoji: '🧥', colors: ['#c19a6b'], apply: { target: 'outerwear', color: 0xc19a6b } },
-  { id: 'outer-6', label: 'Navy Cardigan',   emoji: '🧥', colors: ['#1a1a3e'], apply: { target: 'outerwear', color: 0x1a1a3e } },
-  { id: 'outer-7', label: 'Gray Hoodie',     emoji: '🧥', colors: ['#808080'], apply: { target: 'outerwear', color: 0x808080 } },
+  // Casual (neurohacker - scaled to fit anata)
+  { id: 'top-c0', label: 'Logo Tee',          emoji: '👕', apply: { target: 'part', partKey: 'chest', path: NH+'chest/logotee.vrm', abs: true } },
+  { id: 'top-c1', label: 'Simple Shirt',      emoji: '👕', apply: { target: 'part', partKey: 'chest', path: NH+'chest/simpleshirt.vrm', abs: true } },
+  { id: 'top-c2', label: 'Sweater',           emoji: '🧶', apply: { target: 'part', partKey: 'chest', path: NH+'chest/sweater.vrm', abs: true } },
+  { id: 'top-c3', label: 'Streetwear',        emoji: '👕', apply: { target: 'part', partKey: 'chest', path: NH+'chest/streetware.vrm', abs: true } },
+  { id: 'top-c4', label: 'Combat Vest',       emoji: '🦺', apply: { target: 'part', partKey: 'chest', path: NH+'chest/combatvest.vrm', abs: true } },
+  { id: 'top-c5', label: 'Fancy Suit',        emoji: '🤵', apply: { target: 'part', partKey: 'chest', path: NH+'chest/fancysuit.vrm', abs: true } },
+  { id: 'top-c6', label: 'Dress Jacket',      emoji: '🧥', apply: { target: 'part', partKey: 'chest', path: NH+'chest/dressjacket.vrm', abs: true } },
+  { id: 'top-c7', label: 'Full Jacket',       emoji: '🧥', apply: { target: 'part', partKey: 'chest', path: NH+'chest/fulljacket.vrm', abs: true } },
+  { id: 'top-c8', label: 'Dress Robe',        emoji: '👘', apply: { target: 'part', partKey: 'chest', path: NH+'chest/dressrobe.vrm', abs: true } },
+  { id: 'top-c9', label: 'Slotted Shirt',     emoji: '👕', apply: { target: 'part', partKey: 'chest', path: NH+'chest/slottedshirt.vrm', abs: true } },
+  // Fantasy (anata)
+  { id: 'top-0', label: 'Shirt',              emoji: '👕', apply: { target: 'part', partKey: 'chest', path: 'Chest/shirt.vrm' } },
+  { id: 'top-1', label: 'Robe',               emoji: '👘', apply: { target: 'part', partKey: 'chest', path: 'Chest/robe.vrm' } },
+  { id: 'top-2', label: 'Linen Robe',         emoji: '👘', apply: { target: 'part', partKey: 'chest', path: 'Chest/linen_robe.vrm' } },
+  { id: 'top-3', label: 'Silk Robe',          emoji: '👘', apply: { target: 'part', partKey: 'chest', path: 'Chest/silk_robe.vrm' } },
+  { id: 'top-4', label: 'Leather Armor',      emoji: '🛡️', apply: { target: 'part', partKey: 'chest', path: 'Chest/leather_armor.vrm' } },
+  { id: 'top-5', label: 'Hard Leather',       emoji: '🛡️', apply: { target: 'part', partKey: 'chest', path: 'Chest/hard_leather_armor.vrm' } },
+  { id: 'top-6', label: 'Studded Leather',    emoji: '🛡️', apply: { target: 'part', partKey: 'chest', path: 'Chest/studded_leather_armor.vrm' } },
+  { id: 'top-7', label: 'Chain Mail',         emoji: '🛡️', apply: { target: 'part', partKey: 'chest', path: 'Chest/chain_mail.vrm' } },
+  { id: 'top-8', label: 'Ring Mail',          emoji: '🛡️', apply: { target: 'part', partKey: 'chest', path: 'Chest/ring_mail.vrm' } },
+  { id: 'top-9', label: 'Plate Mail',         emoji: '🛡️', apply: { target: 'part', partKey: 'chest', path: 'Chest/plate_mail.vrm' } },
+  { id: 'top-10', label: 'Divine Robe',       emoji: '✨', apply: { target: 'part', partKey: 'chest', path: 'Chest/divine_robe.vrm' } },
+  { id: 'top-11', label: 'Holy Chestplate',   emoji: '✨', apply: { target: 'part', partKey: 'chest', path: 'Chest/holy_chestplate.vrm' } },
+  { id: 'top-12', label: 'Ornate Chestplate', emoji: '✨', apply: { target: 'part', partKey: 'chest', path: 'Chest/ornate_chestplate.vrm' } },
+  { id: 'top-13', label: 'Demon Husk',        emoji: '👹', apply: { target: 'part', partKey: 'chest', path: 'Chest/demon_husk.vrm' } },
+  { id: 'top-14', label: 'Dragonskin',        emoji: '🐉', apply: { target: 'part', partKey: 'chest', path: 'Chest/dragonskin_armor.vrm' } },
 ];
 
 const BOTTOM_ITEMS = [
   { id: 'bottom-reset', type: 'reset' },
-  { id: 'bottom-0', label: 'Dark Cargo',     emoji: '👖', colors: ['#48443e'], apply: { target: 'bottom', color: 0x48443e } },
-  { id: 'bottom-1', label: 'Black Jeans',    emoji: '👖', colors: ['#1a1a1a'], apply: { target: 'bottom', color: 0x1a1a1a } },
-  { id: 'bottom-2', label: 'Blue Denim',     emoji: '👖', colors: ['#4169e1'], apply: { target: 'bottom', color: 0x4169e1 } },
-  { id: 'bottom-3', label: 'Khaki',          emoji: '👖', colors: ['#c3b091'], apply: { target: 'bottom', color: 0xc3b091 } },
-  { id: 'bottom-4', label: 'White Pants',    emoji: '👖', colors: ['#f0ece8'], apply: { target: 'bottom', color: 0xf0ece8 } },
-  { id: 'bottom-5', label: 'Olive Chinos',   emoji: '👖', colors: ['#556b2f'], apply: { target: 'bottom', color: 0x556b2f } },
-  { id: 'bottom-6', label: 'Plaid Skirt',    emoji: '👖', colors: ['#8b4513'], apply: { target: 'bottom', color: 0x8b4513 } },
-  { id: 'bottom-7', label: 'Gray Slacks',    emoji: '👖', colors: ['#696969'], apply: { target: 'bottom', color: 0x696969 } },
-  { id: 'bottom-8', label: 'Navy Trousers',  emoji: '👖', colors: ['#000080'], apply: { target: 'bottom', color: 0x000080 } },
-  { id: 'bottom-9', label: 'Beige Shorts',   emoji: '👖', colors: ['#f5deb3'], apply: { target: 'bottom', color: 0xf5deb3 } },
+  // Casual (neurohacker)
+  { id: 'bot-c0', label: 'Cargo Pants',       emoji: '👖', apply: { target: 'part', partKey: 'legs', path: NH+'legs/cargopants.vrm', abs: true } },
+  { id: 'bot-c1', label: 'Tight Jeans',       emoji: '👖', apply: { target: 'part', partKey: 'legs', path: NH+'legs/tightjeans.vrm', abs: true } },
+  { id: 'bot-c2', label: 'Street Pants',      emoji: '👖', apply: { target: 'part', partKey: 'legs', path: NH+'legs/streetpants.vrm', abs: true } },
+  { id: 'bot-c3', label: 'Suit Pants',        emoji: '👖', apply: { target: 'part', partKey: 'legs', path: NH+'legs/suitpants.vrm', abs: true } },
+  { id: 'bot-c4', label: 'Cargo Shorts',      emoji: '🩳', apply: { target: 'part', partKey: 'legs', path: NH+'legs/cargoshorts.vrm', abs: true } },
+  { id: 'bot-c5', label: 'Shorts',            emoji: '🩳', apply: { target: 'part', partKey: 'legs', path: NH+'legs/shorts.vrm', abs: true } },
+  { id: 'bot-c6', label: 'Working Pants',     emoji: '👖', apply: { target: 'part', partKey: 'legs', path: NH+'legs/workingpants.vrm', abs: true } },
+  { id: 'bot-c7', label: 'Rolled Up Pants',   emoji: '👖', apply: { target: 'part', partKey: 'legs', path: NH+'legs/rolleduppants.vrm', abs: true } },
+];
+
+const OUTER_ITEMS = [
+  { id: 'outer-reset', type: 'reset' },
+  { id: 'out-0', label: 'Long Jacket',        emoji: '🧥', apply: { target: 'part', partKey: 'outer', path: NH+'outer/longjacket.vrm', abs: true } },
+  { id: 'out-1', label: 'Robe',               emoji: '🧥', apply: { target: 'part', partKey: 'outer', path: NH+'outer/robe.vrm', abs: true } },
+];
+
+const SHOES_ITEMS = [
+  { id: 'shoes-reset', type: 'reset' },
+  // Casual (neurohacker)
+  { id: 'sho-c0', label: 'Running Shoes',     emoji: '👟', apply: { target: 'part', partKey: 'feet', path: NH+'foot/runningshoes.vrm', abs: true } },
+  { id: 'sho-c1', label: 'Simple Shoes',      emoji: '👟', apply: { target: 'part', partKey: 'feet', path: NH+'foot/simpleshoes.vrm', abs: true } },
+  { id: 'sho-c2', label: 'Dress Shoes',       emoji: '👞', apply: { target: 'part', partKey: 'feet', path: NH+'foot/dressshoes.vrm', abs: true } },
+  { id: 'sho-c3', label: 'Boots',             emoji: '🥾', apply: { target: 'part', partKey: 'feet', path: NH+'foot/boots.vrm', abs: true } },
+  { id: 'sho-c4', label: 'Hiking Boots',      emoji: '🥾', apply: { target: 'part', partKey: 'feet', path: NH+'foot/hikingboots.vrm', abs: true } },
+  { id: 'sho-c5', label: 'Tall Boots',        emoji: '🥾', apply: { target: 'part', partKey: 'feet', path: NH+'foot/tallboots.vrm', abs: true } },
+  // Fantasy (anata)
+  { id: 'sho-0', label: 'Shoes',              emoji: '👟', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/shoes.vrm' } },
+  { id: 'sho-1', label: 'Linen Shoes',        emoji: '👟', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/linen_shoes.vrm' } },
+  { id: 'sho-2', label: 'Wool Shoes',         emoji: '👟', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/wool_shoes.vrm' } },
+  { id: 'sho-3', label: 'Leather Boots',      emoji: '🥾', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/leather_boots.vrm' } },
+  { id: 'sho-4', label: 'Hard Leather Boots', emoji: '🥾', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/hard_leather_boots.vrm' } },
+  { id: 'sho-5', label: 'Studded Boots',      emoji: '🥾', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/studded_leather_boots.vrm' } },
+  { id: 'sho-6', label: 'Heavy Boots',        emoji: '🥾', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/heavy_boots.vrm' } },
+  { id: 'sho-7', label: 'Chain Boots',        emoji: '🛡️', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/chain_boots.vrm' } },
+  { id: 'sho-8', label: 'Greaves',            emoji: '🛡️', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/greaves.vrm' } },
+  { id: 'sho-9', label: 'Ornate Greaves',     emoji: '✨', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/ornate_greaves.vrm' } },
+  { id: 'sho-10', label: 'Holy Greaves',      emoji: '✨', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/holy_greaves.vrm' } },
+  { id: 'sho-11', label: 'Silk Slippers',     emoji: '🩰', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/silk_slippers.vrm' } },
+  { id: 'sho-12', label: 'Divine Slippers',   emoji: '✨', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/divine_slippers.vrm' } },
+  { id: 'sho-13', label: 'Demonhide Boots',   emoji: '👹', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/demonhide_boots.vrm' } },
+  { id: 'sho-14', label: 'Dragonskin Boots',  emoji: '🐉', apply: { target: 'part', partKey: 'shoes', path: 'Shoes/dragonskin_boots.vrm' } },
+];
+
+// ===== ACCESSORY TAB ITEMS =====
+const HEAD_ITEMS = [
+  { id: 'head-reset', type: 'reset' },
+  // Hats & Helms (anata) - uses 'hat' partKey so it doesn't replace hair ('head')
+  { id: 'hd-0', label: 'Cap',                 emoji: '🧢', apply: { target: 'part', partKey: 'hat', path: 'Head/cap.vrm' } },
+  { id: 'hd-1', label: 'Leather Cap',         emoji: '🧢', apply: { target: 'part', partKey: 'hat', path: 'Head/leather_cap.vrm' } },
+  { id: 'hd-2', label: 'War Cap',             emoji: '🧢', apply: { target: 'part', partKey: 'hat', path: 'Head/war_cap.vrm' } },
+  { id: 'hd-3', label: 'Hood',                emoji: '🧥', apply: { target: 'part', partKey: 'hat', path: 'Head/hood.vrm' } },
+  { id: 'hd-4', label: 'Linen Hood',          emoji: '🧥', apply: { target: 'part', partKey: 'hat', path: 'Head/linen_hood.vrm' } },
+  { id: 'hd-5', label: 'Silk Hood',           emoji: '🧥', apply: { target: 'part', partKey: 'hat', path: 'Head/silk_hood.vrm' } },
+  { id: 'hd-6', label: 'Divine Hood',         emoji: '✨', apply: { target: 'part', partKey: 'hat', path: 'Head/divine_hood.vrm' } },
+  { id: 'hd-7', label: 'Helm',                emoji: '⛑️', apply: { target: 'part', partKey: 'hat', path: 'Head/helm.vrm' } },
+  { id: 'hd-8', label: 'Full Helm',           emoji: '⛑️', apply: { target: 'part', partKey: 'hat', path: 'Head/full_helm.vrm' } },
+  { id: 'hd-9', label: 'Great Helm',          emoji: '⛑️', apply: { target: 'part', partKey: 'hat', path: 'Head/great_helm.vrm' } },
+  { id: 'hd-10', label: 'Ornate Helm',        emoji: '✨', apply: { target: 'part', partKey: 'hat', path: 'Head/ornate_helm.vrm' } },
+  { id: 'hd-11', label: 'Ancient Helm',       emoji: '🏛️', apply: { target: 'part', partKey: 'hat', path: 'Head/ancient_helm.vrm' } },
+  { id: 'hd-12', label: 'Crown',              emoji: '👑', apply: { target: 'part', partKey: 'hat', path: 'Head/crown.vrm' } },
+  { id: 'hd-13', label: "Dragon's Crown",     emoji: '🐉', apply: { target: 'part', partKey: 'hat', path: 'Head/dragons_crown.vrm' } },
+  { id: 'hd-14', label: 'Demon Crown',        emoji: '👹', apply: { target: 'part', partKey: 'hat', path: 'Head/demon_crown.vrm' } },
+];
+
+const GLOVES_ITEMS = [
+  { id: 'gloves-reset', type: 'reset' },
+  { id: 'gl-0', label: 'Gloves',              emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/gloves.vrm' } },
+  { id: 'gl-1', label: 'Linen Gloves',        emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/linen_gloves.vrm' } },
+  { id: 'gl-2', label: 'Leather Gloves',      emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/leather_gloves.vrm' } },
+  { id: 'gl-3', label: 'Silk Gloves',         emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/silk_gloves.vrm' } },
+  { id: 'gl-4', label: 'Wool Gloves',         emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/wool_gloves.vrm' } },
+  { id: 'gl-5', label: 'Heavy Gloves',        emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/heavy_gloves.vrm' } },
+  { id: 'gl-6', label: 'Hard Leather',        emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/hard_leather_glove.vrm' } },
+  { id: 'gl-7', label: 'Studded Leather',     emoji: '🧤', apply: { target: 'part', partKey: 'hands', path: 'Hands/studded_leather_gloves.vrm' } },
+  { id: 'gl-8', label: 'Chain Gloves',        emoji: '🛡️', apply: { target: 'part', partKey: 'hands', path: 'Hands/chain_gloves.vrm' } },
+  { id: 'gl-9', label: 'Gauntlets',           emoji: '🛡️', apply: { target: 'part', partKey: 'hands', path: 'Hands/gauntlets.vrm' } },
+  { id: 'gl-10', label: 'Ornate Gloves',      emoji: '✨', apply: { target: 'part', partKey: 'hands', path: 'Hands/ornate_gloves.vrm' } },
+  { id: 'gl-11', label: 'Holy Gauntlets',     emoji: '✨', apply: { target: 'part', partKey: 'hands', path: 'Hands/holy_gauntlets.vrm' } },
+  { id: 'gl-12', label: 'Divine Gloves',      emoji: '✨', apply: { target: 'part', partKey: 'hands', path: 'Hands/divine_gloves.vrm' } },
+  { id: 'gl-13', label: 'Demon Hands',        emoji: '👹', apply: { target: 'part', partKey: 'hands', path: 'Hands/demon_hands.vrm' } },
+  { id: 'gl-14', label: 'Dragonscale',        emoji: '🐉', apply: { target: 'part', partKey: 'hands', path: 'Hands/dragonscale_gloves.vrm' } },
+];
+
+const WEAPON_ITEMS = [
+  { id: 'weapon-reset', type: 'reset' },
+  { id: 'wp-0', label: 'Short Sword',         emoji: '🗡️', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/short_sword.vrm' } },
+  { id: 'wp-1', label: 'Long Sword',          emoji: '⚔️', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/long_sword.vrm' } },
+  { id: 'wp-2', label: 'Falchion',            emoji: '⚔️', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/falchion.vrm' } },
+  { id: 'wp-3', label: 'Scimitar',            emoji: '⚔️', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/scimitar.vrm' } },
+  { id: 'wp-4', label: 'Katana',              emoji: '⚔️', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/katana.vrm' } },
+  { id: 'wp-5', label: 'Club',                emoji: '🏏', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/club.vrm' } },
+  { id: 'wp-6', label: 'Mace',                emoji: '🔨', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/mace.vrm' } },
+  { id: 'wp-7', label: 'Maul',                emoji: '🔨', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/maul.vrm' } },
+  { id: 'wp-8', label: 'Warhammer',           emoji: '🔨', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/warhammer.vrm' } },
+  { id: 'wp-9', label: 'Quarterstaff',        emoji: '🏑', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/quarterstaff.vrm' } },
+  { id: 'wp-10', label: 'Wand',               emoji: '🪄', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/wand.vrm' } },
+  { id: 'wp-11', label: 'Bone Wand',          emoji: '🪄', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/bone_wand.vrm' } },
+  { id: 'wp-12', label: 'Ghost Wand',         emoji: '🪄', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/ghost_wand.vrm' } },
+  { id: 'wp-13', label: 'Grave Wand',         emoji: '🪄', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/grave_wand.vrm' } },
+  { id: 'wp-14', label: 'Book',               emoji: '📖', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/book.vrm' } },
+  { id: 'wp-15', label: 'Tome',               emoji: '📖', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/tome.vrm' } },
+  { id: 'wp-16', label: 'Grimoire',           emoji: '📖', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/grimoire.vrm' } },
+  { id: 'wp-17', label: 'Chronicle',          emoji: '📖', apply: { target: 'part', partKey: 'weapon', path: 'Weapon/chronicle.vrm' } },
+];
+
+const NECK_ITEMS = [
+  { id: 'neck-reset', type: 'reset' },
+  { id: 'nk-0', label: 'Necklace',            emoji: '📿', apply: { target: 'part', partKey: 'neck', path: 'Neck/necklace.vrm' } },
+  { id: 'nk-1', label: 'Amulet',              emoji: '🔮', apply: { target: 'part', partKey: 'neck', path: 'Neck/amulet.vrm' } },
+  { id: 'nk-2', label: 'Pendant',             emoji: '📿', apply: { target: 'part', partKey: 'neck', path: 'Neck/pendant.vrm' } },
 ];
 
 const GLASSES_ITEMS = [
   { id: 'glasses-reset', type: 'reset' },
-  { id: 'glasses-0', label: 'Black Aviator',       emoji: '🕶️', colors: ['#1a1a1a'], apply: { target: 'glasses', color: 0x1a1a1a } },
-  { id: 'glasses-1', label: 'Gold Frame',           emoji: '🕶️', colors: ['#daa520'], apply: { target: 'glasses', color: 0xdaa520 } },
-  { id: 'glasses-2', label: 'Tortoise Shell',       emoji: '🕶️', colors: ['#8b4513'], apply: { target: 'glasses', color: 0x8b4513 } },
-  { id: 'glasses-3', label: 'Silver Round',         emoji: '🕶️', colors: ['#c0c0c0'], apply: { target: 'glasses', color: 0xc0c0c0 } },
-  { id: 'glasses-4', label: 'Black Wayfarer',       emoji: '🕶️', colors: ['#0a0a0a'], apply: { target: 'glasses', color: 0x0a0a0a } },
-  { id: 'glasses-5', label: 'Rose Gold Cat-eye',    emoji: '🕶️', colors: ['#b76e79'], apply: { target: 'glasses', color: 0xb76e79 } },
+  { id: 'glasses-0', label: 'Black Aviator',    emoji: '🕶️', colors: ['#1a1a1a'], apply: { target: 'glasses', color: 0x1a1a1a } },
+  { id: 'glasses-1', label: 'Gold Frame',       emoji: '🕶️', colors: ['#daa520'], apply: { target: 'glasses', color: 0xdaa520 } },
+  { id: 'glasses-2', label: 'Tortoise Shell',   emoji: '🕶️', colors: ['#8b4513'], apply: { target: 'glasses', color: 0x8b4513 } },
+  { id: 'glasses-3', label: 'Silver Round',     emoji: '🕶️', colors: ['#c0c0c0'], apply: { target: 'glasses', color: 0xc0c0c0 } },
 ];
 
 const HEADSET_ITEMS = [
   { id: 'headset-reset', type: 'reset' },
-  { id: 'headset-0', label: 'White Headphones',  emoji: '🎧', colors: ['#f0f0f0'], apply: { target: 'headset', color: 0xf0f0f0 } },
-  { id: 'headset-1', label: 'Black Headphones',  emoji: '🎧', colors: ['#1a1a1a'], apply: { target: 'headset', color: 0x1a1a1a } },
-  { id: 'headset-2', label: 'Silver Headphones', emoji: '🎧', colors: ['#c0c0c0'], apply: { target: 'headset', color: 0xc0c0c0 } },
-  { id: 'headset-3', label: 'Pink Ribbon',       emoji: '🎀', colors: ['#f0a0b0'], gender: 'female', apply: { target: 'ribbon', color: 0xf0a0b0 } },
-  { id: 'headset-4', label: 'Red Ribbon',        emoji: '🎀', colors: ['#cc3333'], gender: 'female', apply: { target: 'ribbon', color: 0xcc3333 } },
-  { id: 'headset-5', label: 'White Ribbon',      emoji: '🎀', colors: ['#f5f0eb'], gender: 'female', apply: { target: 'ribbon', color: 0xf5f0eb } },
-  { id: 'headset-6', label: 'Gold Ribbon',       emoji: '🎀', colors: ['#daa520'], gender: 'female', apply: { target: 'ribbon', color: 0xdaa520 } },
+  { id: 'headset-0', label: 'White Headphones', emoji: '🎧', apply: { target: 'headset', color: 0xf0f0f0 } },
+  { id: 'headset-1', label: 'Black Headphones', emoji: '🎧', apply: { target: 'headset', color: 0x1a1a1a } },
+  { id: 'headset-2', label: 'Pink Ribbon',      emoji: '🎀', gender: 'female', apply: { target: 'ribbon', color: 0xf0a0b0 } },
+  { id: 'headset-3', label: 'Gold Ribbon',      emoji: '🎀', gender: 'female', apply: { target: 'ribbon', color: 0xdaa520 } },
 ];
 
 const BODY_ITEMS = [
@@ -259,15 +358,17 @@ const TAB_CONFIG = {
     subCategories: [
       { id: 'outfit-preset', icon: 'dry_cleaning', label: 'Outfit Preset' },
       { id: 'top', icon: 'checkroom', label: 'Top' },
-      { id: 'outerwear', icon: 'layers', label: 'Outerwear' },
       { id: 'bottom', icon: 'straighten', label: 'Bottom' },
+      { id: 'outerwear', icon: 'layers', label: 'Outerwear' },
+      { id: 'shoes', icon: 'do_not_step', label: 'Shoes' },
     ],
     defaultSubCat: 'outfit-preset',
     subCatData: {
       'outfit-preset': { subTypes: [], items: OUTFIT_PRESET_ITEMS },
-      'top': { subTypes: ['T-shirt', 'Shirt', 'Blouse', 'Knitwear'], items: TOP_ITEMS },
-      'outerwear': { subTypes: ['Jacket', 'Coat', 'Cardigan', 'Hoodie'], items: OUTER_ITEMS },
-      'bottom': { subTypes: ['Pants', 'Skirt', 'Shorts'], items: BOTTOM_ITEMS },
+      'top': { subTypes: ['Casual', 'Formal', 'Fantasy'], items: TOP_ITEMS },
+      'bottom': { subTypes: ['Pants', 'Shorts', 'Fantasy'], items: BOTTOM_ITEMS },
+      'outerwear': { subTypes: [], items: OUTER_ITEMS },
+      'shoes': { subTypes: ['Casual', 'Boots', 'Fantasy'], items: SHOES_ITEMS },
     },
   },
   'accessories': {
@@ -276,13 +377,21 @@ const TAB_CONFIG = {
     showLooks: false,
     showFaceLabels: false,
     subCategories: [
-      { id: 'glasses', icon: 'visibility', label: 'Glasses / Sunglasses' },
-      { id: 'headset', icon: 'headphones', label: 'Headband / Headset' },
+      { id: 'head-acc', icon: 'face', label: 'Hair / Hat' },
+      { id: 'gloves-acc', icon: 'pan_tool', label: 'Gloves / Gear' },
+      { id: 'neck-acc', icon: 'all_inclusive', label: 'Necklace' },
+      { id: 'weapon', icon: 'gavel', label: 'Weapon' },
+      { id: 'glasses', icon: 'visibility', label: 'Glasses' },
+      { id: 'headset', icon: 'headphones', label: 'Headset / Ribbon' },
     ],
-    defaultSubCat: 'glasses',
+    defaultSubCat: 'head-acc',
     subCatData: {
-      'glasses': { subTypes: ['Sunglasses', 'Round', 'Square', 'Cat-eye'], items: GLASSES_ITEMS },
-      'headset': { subTypes: ['Headphones', 'Headband', 'Hairpin'], items: HEADSET_ITEMS },
+      'head-acc': { subTypes: ['Hair', 'Hat', 'Helm'], items: HEAD_ITEMS },
+      'gloves-acc': { subTypes: ['Casual', 'Fantasy'], items: GLOVES_ITEMS },
+      'neck-acc': { subTypes: [], items: NECK_ITEMS },
+      'weapon': { subTypes: ['Sword', 'Staff', 'Magic'], items: WEAPON_ITEMS },
+      'glasses': { subTypes: [], items: GLASSES_ITEMS },
+      'headset': { subTypes: [], items: HEADSET_ITEMS },
     },
   },
 };
@@ -295,8 +404,9 @@ const state = {
   gender: 'female',
   selectedItems: {
     hair: 'hair-f0',
-    top: 'top-0',
-    bottom: 'bottom-0',
+    top: 'top-0',       // Shirt
+    bottom: 'bot-c0',   // Cargo Pants
+    shoes: 'sho-0',     // Default Shoes
   },
   cameraTarget: new THREE.Vector3(0, 1.2, 0),
 };
@@ -535,6 +645,24 @@ function animateCamera(targetPos, targetLookAt) {
   step();
 }
 
+// ===== Thumbnail Helper =====
+function getItemThumbnail(item) {
+  if (!item.apply) return null;
+  // For part items: .vrm → .png
+  if (item.apply.target === 'part' && item.apply.path) {
+    if (item.apply.abs) {
+      return item.apply.path.replace('.vrm', '.png');
+    }
+    // Anata parts: thumbnail is in loot/models/ (not anata/) folder
+    return 'models/loot-assets/loot/models/' + item.apply.path.replace('.vrm', '.png');
+  }
+  // For hair+color items: same pattern
+  if (item.apply.target === 'hair+color' && item.apply.path) {
+    return item.apply.path.replace('.vrm', '.png');
+  }
+  return null;
+}
+
 // ===== UI Rendering =====
 const rightPanel = document.getElementById('rightPanel');
 const profilePanel = document.getElementById('profilePanel');
@@ -600,9 +728,14 @@ function renderRightPanel() {
               `;
             }
             const isSelected = state.selectedItems[state.activeSubCat] === item.id;
+            const thumb = getItemThumbnail(item);
             return `
-              <div class="item-card ${isSelected ? 'active' : ''}" data-item-id="${item.id}" title="${item.label || ''}">
-                <div class="item-preview">${item.emoji || ''}</div>
+              <div class="item-card ${isSelected ? 'active' : ''} ${thumb ? 'has-thumb' : ''}" data-item-id="${item.id}" title="${item.label || ''}">
+                ${thumb
+                  ? `<img class="item-thumb" src="${thumb}" alt="${item.label || ''}" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                     <div class="item-preview" style="display:none">${item.emoji || ''}</div>`
+                  : `<div class="item-preview">${item.emoji || ''}</div>`
+                }
                 ${item.colors ? `
                   <div class="item-colors">
                     ${item.colors.map(c => `<span class="color-dot" style="background:${c}"></span>`).join('')}
@@ -622,6 +755,7 @@ function renderRightPanel() {
     btn.addEventListener('click', () => {
       state.activeSubCat = btn.dataset.subcat;
       state.activeSubType = 0;
+      updateFaceLabelsActive();
       renderRightPanel();
     });
   });
@@ -640,8 +774,16 @@ function renderRightPanel() {
       const itemId = card.dataset.itemId;
       if (itemId.endsWith('-reset')) {
         delete state.selectedItems[state.activeSubCat];
-        // Hide togglable accessories
-        if (state.activeSubCat === 'outerwear') hideOuterwear(characterGroup);
+        // Hide/remove togglable parts
+        if (state.activeSubCat === 'outerwear') { hideOuterwear(characterGroup); swapPart(characterGroup, 'outer', null); }
+        if (state.activeSubCat === 'top') swapPart(characterGroup, 'chest', null);
+        if (state.activeSubCat === 'bottom') { swapPart(characterGroup, 'waist', null); swapPart(characterGroup, 'legs', null); }
+        if (state.activeSubCat === 'shoes') { swapPart(characterGroup, 'shoes', null); swapPart(characterGroup, 'feet', null); }
+        if (state.activeSubCat === 'head-acc') swapPart(characterGroup, 'hat', null);
+        if (state.activeSubCat === 'gloves-acc') { swapPart(characterGroup, 'hands', null); swapPart(characterGroup, 'accessories', null); }
+        if (state.activeSubCat === 'neck-acc') swapPart(characterGroup, 'neck', null);
+        if (state.activeSubCat === 'weapon') swapPart(characterGroup, 'weapon', null);
+        if (state.activeSubCat === 'eyes') swapPart(characterGroup, 'eyes', null);
         if (state.activeSubCat === 'glasses') hideGlasses(characterGroup);
         if (state.activeSubCat === 'headset') { hideHeadset(characterGroup); hideRibbon(characterGroup); }
       } else {
@@ -670,15 +812,15 @@ function switchTab(tab) {
   // Toggle left panel sections
   const leftPanel = document.getElementById('leftPanel');
   if (config?.showProfile) {
-    leftPanel.classList.remove('hidden');
+    leftPanel.classList.remove('collapsed');
     profilePanel.classList.remove('hidden');
     looksPanel.classList.add('hidden');
   } else if (config?.showLooks) {
-    leftPanel.classList.remove('hidden');
+    leftPanel.classList.remove('collapsed');
     profilePanel.classList.add('hidden');
     looksPanel.classList.remove('hidden');
   } else {
-    leftPanel.classList.add('hidden');
+    leftPanel.classList.add('collapsed');
     profilePanel.classList.add('hidden');
     looksPanel.classList.add('hidden');
   }
@@ -694,6 +836,10 @@ function switchTab(tab) {
 
   // Outfit bar
   renderOutfitBar();
+
+  // Situation sidebar visibility
+  updateSituationVisibility();
+  updateFaceLabelsActive();
 }
 
 // ===== Apply items to 3D character =====
@@ -721,9 +867,10 @@ const applyFns = {
   ribbon: (color) => { hideHeadset(characterGroup); showRibbon(characterGroup, color); },
   hairstyle: null, // handled specially
   bodyScale: null, // handled specially
+  part: null, // handled specially - swaps VRM parts
 };
 
-function applyItemToCharacter(itemId) {
+async function applyItemToCharacter(itemId) {
   if (itemId.endsWith('-reset')) {
     changeHairColor(characterGroup, 0x1c1318);
     changeTopColor(characterGroup, 0xf5f0eb);
@@ -758,8 +905,43 @@ function applyItemToCharacter(itemId) {
     if (item.apply.skin !== undefined) applyFns.skin(item.apply.skin);
     if (item.apply.iris !== undefined) applyFns.iris(item.apply.iris);
     if (item.apply.shoe !== undefined) applyFns.shoe(item.apply.shoe);
+  } else if (item.apply.target === 'eye+color') {
+    // Eyes are always loaded as default part, change color of eye materials
+    const eyeColor = new THREE.Color(item.apply.color);
+    const darkEye = eyeColor.clone().multiplyScalar(0.6);
+    // Find part-eyes scene and change all its mesh materials
+    let found = false;
+    characterGroup.traverse(c => {
+      if (c.name === 'part-eyes') found = true;
+    });
+    if (!found) {
+      await swapPart(characterGroup, 'eyes', EYE_VRM, true);
+    }
+    characterGroup.traverse(c => {
+      if (c.isMesh && c.parent?.name === 'part-eyes' || (c.isMesh && c.userData?.isEyePart)) {
+        const mats = Array.isArray(c.material) ? c.material : [c.material];
+        mats.forEach(mat => {
+          if (mat.color) mat.color.copy(eyeColor);
+          if (mat.uniforms?.litFactor) mat.uniforms.litFactor.value.copy(eyeColor);
+          if (mat.uniforms?.shadeColorFactor) mat.uniforms.shadeColorFactor.value.copy(darkEye);
+          mat.needsUpdate = true;
+        });
+      }
+    });
+  } else if (item.apply.target === 'hair+color') {
+    // Load 3D hair model + change its color
+    await swapPart(characterGroup, 'head', item.apply.path, true);
+    changeHairColor(characterGroup, item.apply.color);
   } else if (item.apply.target === 'hairstyle') {
     setHairStyle(characterGroup, item.apply.style, item.apply.color);
+  } else if (item.apply.target === 'part') {
+    swapPart(characterGroup, item.apply.partKey, item.apply.path, !!item.apply.abs);
+    // Show only the relevant transform panel
+    if (item.apply.partKey === 'eyes') {
+      showEyeSliders();
+    } else if (item.apply.abs && item.apply.path?.includes('neurohacker')) {
+      showNHSliders();
+    }
   } else if (item.apply.target === 'bodyScale') {
     setBodyScale(characterGroup, item.apply.scale);
   } else if (item.apply.target && item.apply.color !== undefined) {
@@ -886,10 +1068,25 @@ document.querySelectorAll('.face-label').forEach(label => {
     const subCat = label.dataset.subcat;
     if (subCat && state.activeTab === 'face') {
       state.activeSubCat = subCat;
+      updateFaceLabelsActive();
       renderRightPanel();
       renderOutfitBar();
     }
   });
+});
+
+function updateFaceLabelsActive() {
+  document.querySelectorAll('.face-label').forEach(l => {
+    l.classList.toggle('active', l.dataset.subcat === state.activeSubCat);
+  });
+}
+
+// To-do popup
+document.getElementById('btnTodo')?.addEventListener('click', () => {
+  document.getElementById('todoPopup')?.classList.toggle('hidden');
+});
+document.getElementById('btnTodoClose')?.addEventListener('click', () => {
+  document.getElementById('todoPopup')?.classList.add('hidden');
 });
 
 // Hide UI toggle
@@ -1012,8 +1209,178 @@ document.querySelectorAll('.btn-random').forEach(btn => {
   });
 });
 
+// ===== Situation Style System =====
+const SITUATIONS = {
+  daily:     { label: '일상', icon: '☀️', slots: [{},{},{},{},{}] },
+  formal:    { label: '정장', icon: '👔', slots: [{},{},{},{},{}] },
+  party:     { label: '파티', icon: '🎉', slots: [{},{},{},{},{}] },
+  school:    { label: '학교', icon: '🎒', slots: [{},{},{},{},{}] },
+  sleepwear: { label: '잠옷', icon: '🌙', slots: [{},{},{},{},{}] },
+  sports:    { label: '운동', icon: '💪', slots: [{},{},{},{},{}] },
+  swim:      { label: '수영', icon: '🏊', slots: [{},{},{},{},{}] },
+  summer:    { label: '여름옷', icon: '🌴', slots: [{},{},{},{},{}] },
+  winter:    { label: '겨울옷', icon: '❄️', slots: [{},{},{},{},{}] },
+};
+
+let activeSituation = 'daily';
+let activeSlotIndex = 0;
+let showThumbnails = true;
+
+// Tabs that show the situation sidebar
+const SITUATION_TABS = ['style-preset', 'face', 'outfit', 'accessories'];
+
+function renderSituationSlots() {
+  const slotsEl = document.getElementById('situationSlots');
+  if (!slotsEl) return;
+  const sit = SITUATIONS[activeSituation];
+  if (!sit) return;
+
+  slotsEl.innerHTML = `
+    <div class="situation-slot-actions">
+      <button class="slot-action-btn" id="btnSlotBookmark" title="대표 설정"><span class="material-icons-outlined">bookmark</span></button>
+      <button class="slot-action-btn" id="btnSlotDelete" title="삭제"><span class="material-icons-outlined">delete</span></button>
+    </div>
+  ` + sit.slots.map((slot, i) => {
+    const isActive = i === activeSlotIndex;
+    const hasSaved = slot.saved;
+    const thumbStyle = hasSaved && showThumbnails ? `background-image:url('${slot.thumbnail}')` : '';
+    return `
+      <div class="situation-slot ${isActive ? 'active' : ''} ${hasSaved ? 'has-thumbnail' : 'empty'}"
+           data-slot-index="${i}" style="${thumbStyle}">
+        <span class="slot-num">${i + 1}</span>
+        <span class="slot-preview">${hasSaved ? '✓' : '+'}</span>
+      </div>
+    `;
+  }).join('');
+
+  slotsEl.querySelectorAll('.situation-slot').forEach(slot => {
+    slot.addEventListener('click', () => {
+      activeSlotIndex = parseInt(slot.dataset.slotIndex);
+      const sit = SITUATIONS[activeSituation];
+      const slotData = sit.slots[activeSlotIndex];
+      // If slot has saved items, apply them
+      if (slotData.saved) {
+        Object.entries(slotData.saved).forEach(([key, itemId]) => {
+          state.selectedItems[key] = itemId;
+          applyItemToCharacter(itemId);
+        });
+        renderOutfitBar();
+        renderRightPanel();
+      }
+      renderSituationSlots();
+    });
+  });
+
+  // Bookmark: mark active slot as primary
+  document.getElementById('btnSlotBookmark')?.addEventListener('click', () => {
+    const sit = SITUATIONS[activeSituation];
+    sit.primarySlot = activeSlotIndex;
+    // Save current outfit to this slot
+    sit.slots[activeSlotIndex] = { saved: { ...state.selectedItems } };
+    renderSituationSlots();
+  });
+
+  // Delete: clear active slot
+  document.getElementById('btnSlotDelete')?.addEventListener('click', () => {
+    const sit = SITUATIONS[activeSituation];
+    sit.slots[activeSlotIndex] = {};
+    if (sit.primarySlot === activeSlotIndex) delete sit.primarySlot;
+    renderSituationSlots();
+  });
+}
+
+function updateSituationVisibility() {
+  const sidebar = document.getElementById('situationSidebar');
+  if (!sidebar) return;
+  if (SITUATION_TABS.includes(state.activeTab)) {
+    sidebar.classList.remove('collapsed');
+  } else {
+    sidebar.classList.add('collapsed');
+  }
+}
+
+// Save current outfit to active slot
+function saveToActiveSlot() {
+  const sit = SITUATIONS[activeSituation];
+  if (!sit) return;
+  sit.slots[activeSlotIndex] = {
+    saved: { ...state.selectedItems },
+  };
+  renderSituationSlots();
+}
+
+// Situation button clicks
+document.querySelectorAll('.situation-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.situation-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeSituation = btn.dataset.situation;
+    activeSlotIndex = 0;
+    renderSituationSlots();
+  });
+});
+
+// Thumbnail toggle
+document.getElementById('btnToggleThumbnails')?.addEventListener('click', () => {
+  showThumbnails = !showThumbnails;
+  const sidebar = document.getElementById('situationSidebar');
+  if (sidebar) sidebar.classList.toggle('no-thumbnails', !showThumbnails);
+  const btn = document.getElementById('btnToggleThumbnails');
+  if (btn) btn.style.opacity = showThumbnails ? '1' : '0.5';
+  renderSituationSlots();
+});
+
+// Auto-save when items change - hook into item click
+const _origApply = applyItemToCharacter;
+
+// Eye number inputs
+const eyeSliderGroup = document.getElementById('eyeSliderGroup');
+const eyeInputs = {
+  scale: document.getElementById('eyeScaleSlider'),
+  x: document.getElementById('eyeOffX'),
+  y: document.getElementById('eyeOffY'),
+  z: document.getElementById('eyeOffZ'),
+};
+function updateEyeInputs() {
+  const s = parseFloat(eyeInputs.scale.value);
+  const x = parseFloat(eyeInputs.x.value);
+  const y = parseFloat(eyeInputs.y.value);
+  const z = parseFloat(eyeInputs.z.value);
+  if (isNaN(s) || isNaN(x) || isNaN(y) || isNaN(z)) return; // skip if any field empty
+  setEyeTransform(characterGroup, s, x / 1000, y / 1000, z / 1000);
+}
+Object.values(eyeInputs).forEach(el => { el?.addEventListener('input', updateEyeInputs); el?.addEventListener('change', updateEyeInputs); el?.addEventListener('keyup', updateEyeInputs); });
+function showEyeSliders() { if (eyeSliderGroup) eyeSliderGroup.style.display = 'flex'; }
+
+// NH number inputs
+const nhSliderGroup = document.getElementById('nhSliderGroup');
+const nhInputs = {
+  scale: document.getElementById('nhScaleSlider'),
+  x: document.getElementById('nhOffX'),
+  y: document.getElementById('nhOffY'),
+  z: document.getElementById('nhOffZ'),
+};
+function updateNHInputs() {
+  const s = parseFloat(nhInputs.scale.value);
+  const x = parseFloat(nhInputs.x.value);
+  const y = parseFloat(nhInputs.y.value);
+  const z = parseFloat(nhInputs.z.value);
+  if (isNaN(s) || isNaN(x) || isNaN(y) || isNaN(z)) return;
+  setNHScale(characterGroup, s, x / 1000, y / 1000, z / 1000);
+}
+Object.values(nhInputs).forEach(el => { el?.addEventListener('input', updateNHInputs); el?.addEventListener('change', updateNHInputs); el?.addEventListener('keyup', updateNHInputs); });
+
+// Show sliders when neurohacker parts are loaded (outfit/accessories tab)
+function showNHSliders() {
+  if (nhSliderGroup) nhSliderGroup.style.display = 'flex';
+}
+function hideNHSliders() {
+  if (nhSliderGroup) nhSliderGroup.style.display = 'none';
+}
+
 // Initialize
 switchTab('zoi-presets');
+renderSituationSlots();
 
 // Async character init
 initCharacter().then(() => {

@@ -12,9 +12,16 @@ try {
 }
 
 // ===== State =====
+let nhScale = 1.43;
+let nhOffsetX = 0;
+let nhOffsetY = 0;
+let nhOffsetZ = 0;
+let eyeOffsetX = 0;
+let eyeOffsetY = 0.013;
+let eyeOffsetZ = -0.061;
+let eyeScale = 1.41;
 let _currentVRM = null;
 let _materials = { skin: [], hair: [], top: [], bottom: [], iris: [], shoe: [] };
-const _modelCache = {};
 
 // ===== Loader =====
 const loader = new GLTFLoader();
@@ -115,7 +122,8 @@ function createAccessories(parent, headY = 1.50, torsoY = 1.16, torsoH = 0.45, s
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x1a1a1a, roughness: 0.3, metalness: 0.5 });
   const lensMat = new THREE.MeshStandardMaterial({ color: 0x222222, roughness: 0.1, transparent: true, opacity: 0.6 });
   const gEyeY = headY - 0.018 * S; // lower by one lens diameter
-  const gNoseZ = 0.10 * S;  // further out in front of VRM face
+  const isFemaleBody = LOOT_BASE.includes('female');
+  const gNoseZ = (isFemaleBody ? 0.16 : 0.10) * S;  // female face protrudes more
   const gLensSpacing = 0.025 * S;
   for (const s of [-1, 1]) {
     const f = new THREE.Mesh(new THREE.TorusGeometry(0.014 * S, 0.002 * S, 6, 20), glassMat);
@@ -188,26 +196,35 @@ function collectMaterials(vrm) {
       const n = (mat.name || '').toLowerCase();
       allMatNames.push(mat.name || '(unnamed)');
       // Include outline materials too (they also need color changes)
-      const isOutline = n.includes('outline');
+      // include outline materials in matching
 
-      // VRoid naming: F00_000_00_Body_00_SKIN, F00_006_01_Tops_01_CLOTH, etc.
-      if (n.includes('_skin') && (n.includes('body') || n.includes('face'))) {
+      // Match patterns: VRoid + Anata + neurohacker
+      // Anata body mat is just "Feminine" or "Masculine" - catch these first
+      const nTrimmed = n.replace(/\s*\(instance\)\s*/g, '').trim();
+      let matched = false;
+      if (n.includes('hair')) {
+        mats.hair.push(mat); matched = true;
+      } else if (n.includes('eyeiris') || n.includes('iris')) {
+        mats.iris.push(mat); matched = true;
+      } else if (n.includes('eye')) {
+        mats.iris.push(mat); matched = true;
+      } else if (n.includes('tops') || n.includes('shirt') || n.includes('chest') || n.includes('robe') || n.includes('armor') || n.includes('mail') || n.includes('vest') || n.includes('jacket') || n.includes('sweater') || n.includes('tee') || n.includes('suit')) {
+        mats.top.push(mat); matched = true;
+      } else if (n.includes('bottoms') || n.includes('belt') || n.includes('sash') || n.includes('waist') || n.includes('pants') || n.includes('legs') || n.includes('jean') || n.includes('cargo') || n.includes('short')) {
+        mats.bottom.push(mat); matched = true;
+      } else if (n.includes('shoes') || n.includes('boot') || n.includes('slipper') || n.includes('greave') || n.includes('foot')) {
+        mats.shoe.push(mat); matched = true;
+      } else if (n.includes('_skin') || n.includes('body') || n.includes('face') || n.includes('skin') || nTrimmed === 'feminine' || nTrimmed === 'masculine') {
+        mats.skin.push(mat); matched = true;
+      }
+      // Fallback: single-word material names from anata body → skin
+      if (!matched && !n.includes('outline') && nTrimmed.length > 0 && !nTrimmed.includes('_')) {
         mats.skin.push(mat);
-      } else if (n.includes('_hair') || n.includes('hair')) {
-        mats.hair.push(mat);
-      } else if (n.includes('tops') && (n.includes('_cloth') || isOutline)) {
-        mats.top.push(mat);
-      } else if (n.includes('bottoms') && (n.includes('_cloth') || isOutline)) {
-        mats.bottom.push(mat);
-      } else if (n.includes('shoes') && (n.includes('_cloth') || isOutline)) {
-        mats.shoe.push(mat);
-      } else if (n.includes('eyeiris')) {
-        mats.iris.push(mat);
       }
     });
   });
 
-  console.log('All VRM material names:', allMatNames);
+  console.log('VRM materials:', allMatNames, '→', Object.entries(mats).map(([k,v]) => `${k}:${v.length}`).join(', '));
   return mats;
 }
 
@@ -330,20 +347,53 @@ function buildOverlayHair(parent, headY, styleName, hairMat) {
   return hg;
 }
 
+// ===== Loot-Assets Paths =====
+let LOOT_BASE = 'models/loot-assets/anata/female/';
+const DEFAULT_PARTS = {
+  body:  'Body/female.vrm',
+  chest: 'Chest/shirt.vrm',
+  shoes: 'Shoes/shoes.vrm',
+  eyes:  { path: 'models/character-assets/neurohacker/eyes/regulareyes.vrm', abs: true },
+  waist: null,
+  hands: null,
+  head:  null,
+  neck:  null,
+};
+
+// Track loaded part scenes for swapping
+const _loadedParts = {};
+
+async function loadVRMPart(url) {
+  try {
+    const gltf = await loader.loadAsync(url);
+    const vrm = gltf.userData.vrm;
+    if (vrm) {
+      if (VRMUtils?.rotateVRM0) VRMUtils.rotateVRM0(vrm);
+      return vrm;
+    }
+  } catch (e) {
+    console.warn('Failed to load VRM part:', url, e.message);
+  }
+  return null;
+}
+
 // ===== Main API =====
 
-export async function createCharacter(parentGroup, hairStyle = 'bob', gender = 'female') {
+export async function createCharacter(parentGroup, _hairStyle = 'bob', gender = 'female') {
   // Dispose old
   parentGroup.traverse(c => {
     if (c.geometry) c.geometry.dispose();
     if (c.material) { (Array.isArray(c.material) ? c.material : [c.material]).forEach(m => m?.dispose?.()); }
   });
   parentGroup.clear();
+  Object.keys(_loadedParts).forEach(k => delete _loadedParts[k]);
 
-  // AvatarSample_A = female with clothes, Sakurada_Fumiriya = male with clothes
-  const modelPath = gender === 'male'
-    ? 'models/vrm-samples-master/vroid/beta/Sakurada_Fumiriya.vrm'
-    : 'models/vrm-samples-master/vroid/stable/AvatarSample_A.vrm';
+  // Switch asset base by gender
+  LOOT_BASE = gender === 'male'
+    ? 'models/loot-assets/anata/male/'
+    : 'models/loot-assets/anata/female/';
+  const bodyFile = gender === 'male' ? 'Body/male.vrm' : 'Body/female.vrm';
+  const modelPath = LOOT_BASE + bodyFile;
 
   // Try to load VRM
   let loaded = false;
@@ -359,8 +409,43 @@ export async function createCharacter(parentGroup, hairStyle = 'bob', gender = '
         _currentVRM = vrm;
         parentGroup.add(vrm.scene);
 
-        // Collect materials for color changing
+        // Load default clothing parts (loot-assets modular system)
+        const partsToLoad = Object.entries(DEFAULT_PARTS).filter(([k, v]) => v && k !== 'body');
+        await Promise.all(partsToLoad.map(async ([partKey, partVal]) => {
+          // partVal can be string (relative) or { path, abs } object
+          const isObj = typeof partVal === 'object';
+          const fullPath = isObj ? partVal.path : LOOT_BASE + partVal;
+          const isAbsPath = isObj ? !!partVal.abs : false;
+          const isNH = fullPath.includes('character-assets/neurohacker');
+          const partVRM = await loadVRMPart(fullPath);
+          if (partVRM) {
+            // Apply eye transform defaults
+            if (partKey === 'eyes') {
+              partVRM.scene.userData.isEyePart = true;
+              partVRM.scene.scale.set(eyeScale, eyeScale, eyeScale);
+              partVRM.scene.position.set(eyeOffsetX, eyeOffsetY, eyeOffsetZ);
+            }
+            if (isNH && partKey !== 'eyes') {
+              partVRM.scene.userData.isNeurohacker = true;
+              partVRM.scene.scale.set(nhScale, nhScale, nhScale);
+              const isFemale = LOOT_BASE.includes('female');
+              partVRM.scene.position.set(nhOffsetX, nhOffsetY, isFemale ? nhOffsetZ + 0.152 : nhOffsetZ);
+            }
+            partVRM.scene.name = `part-${partKey}`;
+            parentGroup.add(partVRM.scene);
+            _loadedParts[partKey] = partVRM;
+            console.log(`Loaded part: ${partKey} (${fullPath})`);
+          }
+        }));
+
+        // Collect materials from body + all parts
         _materials = collectMaterials(vrm);
+        Object.values(_loadedParts).forEach(partVrm => {
+          const partMats = collectMaterials(partVrm);
+          Object.keys(partMats).forEach(k => {
+            _materials[k] = [...(_materials[k] || []), ...partMats[k]];
+          });
+        });
 
         // Force scene matrix update so bone world positions are correct
         vrm.scene.updateWorldMatrix(true, true);
@@ -457,17 +542,29 @@ function setColor(matArray, color) {
     if (seen.has(mat.uuid)) return;
     seen.add(mat.uuid);
     const isOutline = (mat.name || '').toLowerCase().includes('outline');
+    const target = isOutline ? dark : c;
+
     // Standard PBR color
-    if (mat.color) mat.color.copy(isOutline ? dark : c);
-    // MToon v1 uniforms
-    if (mat.uniforms?.litFactor) mat.uniforms.litFactor.value.copy(c);
-    if (mat.uniforms?.shadeColorFactor) mat.uniforms.shadeColorFactor.value.copy(dark);
-    if (mat.uniforms?.outlineColorFactor) mat.uniforms.outlineColorFactor.value.copy(dark);
-    // MToon v0 (older VRM)
+    if (mat.color) mat.color.copy(target);
+
+    // MToon v1 (three-vrm v3) - uses ShaderMaterial with uniforms
+    if (mat.uniforms) {
+      if (mat.uniforms.litFactor) mat.uniforms.litFactor.value.copy(c);
+      if (mat.uniforms.shadeColorFactor) mat.uniforms.shadeColorFactor.value.copy(dark);
+      if (mat.uniforms.outlineColorFactor) mat.uniforms.outlineColorFactor.value.copy(dark);
+      if (mat.uniforms.diffuse) mat.uniforms.diffuse.value.copy(target);
+      if (mat.uniforms.color) mat.uniforms.color.value.copy(target);
+    }
+
+    // MToon material wrapper (three-vrm)
     if (mat.userData?.vrmMToonMaterial) {
       const mtoon = mat.userData.vrmMToonMaterial;
       if (mtoon.shadeColor) mtoon.shadeColor.copy(dark);
+      if (mtoon.color) mtoon.color.copy(target);
     }
+
+    // Force material update
+    mat.needsUpdate = true;
   });
 }
 
@@ -615,10 +712,179 @@ export function setHairStyle(group, styleName, color) {
 }
 
 // ===== Body Scale =====
-export function setBodyScale(group, scaleX) {
+export function setEyeTransform(group, scale, offX, offY, offZ) {
+  eyeScale = scale;
+  eyeOffsetX = offX;
+  eyeOffsetY = offY;
+  eyeOffsetZ = offZ;
   group.traverse(c => {
-    if (c.isMesh && (c.name === 'torso' || c.name === 'hips' || c.name === 'upper-leg' || c.name === 'lower-leg' || c.name === 'outerwear')) {
-      c.scale.set(scaleX, 1, scaleX);
+    if (c.userData?.isEyePart) {
+      c.scale.set(scale, scale, scale);
+      c.position.set(offX, offY, offZ);
     }
   });
+}
+
+export function setNHScale(group, scale, offX, offY, offZ) {
+  nhScale = scale;
+  nhOffsetX = offX;
+  nhOffsetY = offY;
+  nhOffsetZ = offZ;
+  const isFemale = LOOT_BASE.includes('female');
+  group.traverse(c => {
+    if (c.userData?.isNeurohacker) {
+      c.scale.set(scale, scale, scale);
+      c.position.set(offX, offY, isFemale ? offZ + 0.152 : offZ);
+    }
+  });
+}
+
+export function setBodyScale(group, scaleX) {
+  // Scale the entire character group horizontally (X and Z)
+  // Keep Y at 1 so height doesn't change
+  group.scale.set(scaleX, 1, scaleX);
+}
+
+// ===== Swap Modular Part (loot-assets system) =====
+// partKey: 'chest', 'waist', 'shoes', 'hands', 'head', 'neck'
+// vrmPath: relative path like 'Chest/silk_robe.vrm'
+export async function swapPart(group, partKey, vrmPath, isAbsolute = false) {
+  // Remove old part
+  const oldScene = group.getObjectByName(`part-${partKey}`);
+  if (oldScene) {
+    oldScene.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) c.material?.dispose?.(); });
+    group.remove(oldScene);
+  }
+  delete _loadedParts[partKey];
+
+  if (!vrmPath) return; // just remove
+
+  const fullPath = isAbsolute ? vrmPath : LOOT_BASE + vrmPath;
+  const isNeurohacker = fullPath.includes('character-assets/neurohacker');
+  const partVRM = await loadVRMPart(fullPath);
+  if (partVRM) {
+    // Neurohacker parts need scaling + offset to fit anata body
+    // Anata height ~1.77, Neurohacker ~1.65 → scale up ~1.07
+    // Also neurohacker origin is different, shift up slightly
+    // Eye parts get their own offset
+    if (partKey === 'eyes') {
+      partVRM.scene.userData.isEyePart = true;
+      partVRM.scene.scale.set(eyeScale, eyeScale, eyeScale);
+      partVRM.scene.position.set(eyeOffsetX, eyeOffsetY, eyeOffsetZ);
+    }
+    if (isNeurohacker) {
+      partVRM.scene.userData.isNeurohacker = true;
+      partVRM.scene.scale.set(nhScale, nhScale, nhScale);
+      const isFemale = LOOT_BASE.includes('female');
+      partVRM.scene.position.set(nhOffsetX, nhOffsetY, isFemale ? nhOffsetZ + 0.152 : nhOffsetZ);
+    }
+    partVRM.scene.name = `part-${partKey}`;
+    group.add(partVRM.scene);
+    _loadedParts[partKey] = partVRM;
+
+    // Re-collect all materials
+    _materials = _currentVRM ? collectMaterials(_currentVRM) : { skin: [], hair: [], top: [], bottom: [], iris: [], shoe: [] };
+    Object.values(_loadedParts).forEach(pv => {
+      const pm = collectMaterials(pv);
+      Object.keys(pm).forEach(k => { _materials[k] = [...(_materials[k] || []), ...pm[k]]; });
+    });
+
+    console.log(`Swapped part: ${partKey} -> ${vrmPath}`);
+  }
+}
+
+// Get available parts list
+export function getAvailableParts() {
+  return {
+    chest: [
+      { id: 'shirt', label: 'Shirt', path: 'Chest/shirt.vrm' },
+      { id: 'robe', label: 'Robe', path: 'Chest/robe.vrm' },
+      { id: 'linen_robe', label: 'Linen Robe', path: 'Chest/linen_robe.vrm' },
+      { id: 'silk_robe', label: 'Silk Robe', path: 'Chest/silk_robe.vrm' },
+      { id: 'leather_armor', label: 'Leather Armor', path: 'Chest/leather_armor.vrm' },
+      { id: 'chain_mail', label: 'Chain Mail', path: 'Chest/chain_mail.vrm' },
+      { id: 'plate_mail', label: 'Plate Mail', path: 'Chest/plate_mail.vrm' },
+      { id: 'divine_robe', label: 'Divine Robe', path: 'Chest/divine_robe.vrm' },
+      { id: 'ring_mail', label: 'Ring Mail', path: 'Chest/ring_mail.vrm' },
+      { id: 'hard_leather_armor', label: 'Hard Leather', path: 'Chest/hard_leather_armor.vrm' },
+      { id: 'studded_leather', label: 'Studded Leather', path: 'Chest/studded_leather_armor.vrm' },
+      { id: 'holy_chestplate', label: 'Holy Chestplate', path: 'Chest/holy_chestplate.vrm' },
+      { id: 'ornate_chestplate', label: 'Ornate Chestplate', path: 'Chest/ornate_chestplate.vrm' },
+      { id: 'demon_husk', label: 'Demon Husk', path: 'Chest/demon_husk.vrm' },
+      { id: 'dragonskin', label: 'Dragonskin Armor', path: 'Chest/dragonskin_armor.vrm' },
+    ],
+    waist: [
+      { id: 'leather_belt', label: 'Leather Belt', path: 'Waist/leather_belt.vrm' },
+      { id: 'sash', label: 'Sash', path: 'Waist/sash.vrm' },
+      { id: 'linen_sash', label: 'Linen Sash', path: 'Waist/linen_sash.vrm' },
+      { id: 'silk_sash', label: 'Silk Sash', path: 'Waist/silk_sash.vrm' },
+      { id: 'wool_sash', label: 'Wool Sash', path: 'Waist/wool_sash.vrm' },
+      { id: 'heavy_belt', label: 'Heavy Belt', path: 'Waist/heavy_belt.vrm' },
+      { id: 'hard_leather_belt', label: 'Hard Leather Belt', path: 'Waist/hard_leather_belt.vrm' },
+      { id: 'studded_leather_belt', label: 'Studded Belt', path: 'Waist/studded_leather_belt.vrm' },
+      { id: 'mesh_belt', label: 'Mesh Belt', path: 'Waist/mesh_belt.vrm' },
+      { id: 'ornate_belt', label: 'Ornate Belt', path: 'Waist/ornate_belt.vrm' },
+      { id: 'war_belt', label: 'War Belt', path: 'Waist/war_belt.vrm' },
+      { id: 'plated_belt', label: 'Plated Belt', path: 'Waist/plated_blet.vrm' },
+      { id: 'demonhide_belt', label: 'Demonhide Belt', path: 'Waist/demonhide_belt.vrm' },
+      { id: 'dragonskin_belt', label: 'Dragonskin Belt', path: 'Waist/dragonskin_belt.vrm' },
+      { id: 'brightsilk_sash', label: 'Brightsilk Sash', path: 'Waist/brightsilk_sash.vrm' },
+    ],
+    shoes: [
+      { id: 'shoes', label: 'Shoes', path: 'Shoes/shoes.vrm' },
+      { id: 'linen_shoes', label: 'Linen Shoes', path: 'Shoes/linen_shoes.vrm' },
+      { id: 'wool_shoes', label: 'Wool Shoes', path: 'Shoes/wool_shoes.vrm' },
+      { id: 'leather_boots', label: 'Leather Boots', path: 'Shoes/leather_boots.vrm' },
+      { id: 'hard_leather_boots', label: 'Hard Leather Boots', path: 'Shoes/hard_leather_boots.vrm' },
+      { id: 'heavy_boots', label: 'Heavy Boots', path: 'Shoes/heavy_boots.vrm' },
+      { id: 'chain_boots', label: 'Chain Boots', path: 'Shoes/chain_boots.vrm' },
+      { id: 'greaves', label: 'Greaves', path: 'Shoes/greaves.vrm' },
+      { id: 'silk_slippers', label: 'Silk Slippers', path: 'Shoes/silk_slippers.vrm' },
+      { id: 'divine_slippers', label: 'Divine Slippers', path: 'Shoes/divine_slippers.vrm' },
+      { id: 'studded_leather_boots', label: 'Studded Boots', path: 'Shoes/studded_leather_boots.vrm' },
+      { id: 'ornate_greaves', label: 'Ornate Greaves', path: 'Shoes/ornate_greaves.vrm' },
+      { id: 'holy_greaves', label: 'Holy Greaves', path: 'Shoes/holy_greaves.vrm' },
+      { id: 'demonhide_boots', label: 'Demonhide Boots', path: 'Shoes/demonhide_boots.vrm' },
+      { id: 'dragonskin_boots', label: 'Dragonskin Boots', path: 'Shoes/dragonskin_boots.vrm' },
+    ],
+    head: [
+      { id: 'cap', label: 'Cap', path: 'Head/cap.vrm' },
+      { id: 'leather_cap', label: 'Leather Cap', path: 'Head/leather_cap.vrm' },
+      { id: 'war_cap', label: 'War Cap', path: 'Head/war_cap.vrm' },
+      { id: 'hood', label: 'Hood', path: 'Head/hood.vrm' },
+      { id: 'linen_hood', label: 'Linen Hood', path: 'Head/linen_hood.vrm' },
+      { id: 'silk_hood', label: 'Silk Hood', path: 'Head/silk_hood.vrm' },
+      { id: 'divine_hood', label: 'Divine Hood', path: 'Head/divine_hood.vrm' },
+      { id: 'helm', label: 'Helm', path: 'Head/helm.vrm' },
+      { id: 'full_helm', label: 'Full Helm', path: 'Head/full_helm.vrm' },
+      { id: 'great_helm', label: 'Great Helm', path: 'Head/great_helm.vrm' },
+      { id: 'ornate_helm', label: 'Ornate Helm', path: 'Head/ornate_helm.vrm' },
+      { id: 'ancient_helm', label: 'Ancient Helm', path: 'Head/ancient_helm.vrm' },
+      { id: 'crown', label: 'Crown', path: 'Head/crown.vrm' },
+      { id: 'dragons_crown', label: "Dragon's Crown", path: 'Head/dragons_crown.vrm' },
+      { id: 'demon_crown', label: 'Demon Crown', path: 'Head/demon_crown.vrm' },
+    ],
+    hands: [
+      { id: 'gloves', label: 'Gloves', path: 'Hands/gloves.vrm' },
+      { id: 'linen_gloves', label: 'Linen Gloves', path: 'Hands/linen_gloves.vrm' },
+      { id: 'leather_gloves', label: 'Leather Gloves', path: 'Hands/leather_gloves.vrm' },
+      { id: 'silk_gloves', label: 'Silk Gloves', path: 'Hands/silk_gloves.vrm' },
+      { id: 'wool_gloves', label: 'Wool Gloves', path: 'Hands/wool_gloves.vrm' },
+      { id: 'heavy_gloves', label: 'Heavy Gloves', path: 'Hands/heavy_gloves.vrm' },
+      { id: 'chain_gloves', label: 'Chain Gloves', path: 'Hands/chain_gloves.vrm' },
+      { id: 'gauntlets', label: 'Gauntlets', path: 'Hands/gauntlets.vrm' },
+      { id: 'hard_leather_glove', label: 'Hard Leather', path: 'Hands/hard_leather_glove.vrm' },
+      { id: 'studded_leather', label: 'Studded Leather', path: 'Hands/studded_leather_gloves.vrm' },
+      { id: 'ornate_gloves', label: 'Ornate Gloves', path: 'Hands/ornate_gloves.vrm' },
+      { id: 'holy_gauntlets', label: 'Holy Gauntlets', path: 'Hands/holy_gauntlets.vrm' },
+      { id: 'divine_gloves', label: 'Divine Gloves', path: 'Hands/divine_gloves.vrm' },
+      { id: 'demon_hands', label: 'Demon Hands', path: 'Hands/demon_hands.vrm' },
+      { id: 'dragonscale', label: 'Dragonscale', path: 'Hands/dragonscale_gloves.vrm' },
+    ],
+    neck: [
+      { id: 'necklace', label: 'Necklace', path: 'Neck/necklace.vrm' },
+      { id: 'amulet', label: 'Amulet', path: 'Neck/amulet.vrm' },
+      { id: 'pendant', label: 'Pendant', path: 'Neck/pendant.vrm' },
+    ],
+  };
 }

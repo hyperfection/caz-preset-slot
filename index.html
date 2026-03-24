@@ -30,12 +30,100 @@
           <button class="tool-btn"><span class="material-icons-outlined">auto_fix_high</span></button>
           <button class="tool-btn"><span class="material-icons-outlined">undo</span></button>
           <button class="tool-btn"><span class="material-icons-outlined">redo</span></button>
+          <span class="tool-divider"></span>
+          <button class="tool-btn" id="btnToggleThumbnails" title="Toggle slot thumbnails"><span class="material-icons-outlined">view_carousel</span></button>
         </div>
       </div>
       <div class="top-right">
+        <div class="nh-slider-group" id="eyeSliderGroup" style="display:none;">
+          <span class="slider-tag">Eye</span>
+          <label class="slider-label">S</label>
+          <input type="number" id="eyeScaleSlider" value="1.41" step="0.01" class="num-input">
+          <label class="slider-label">X</label>
+          <input type="number" id="eyeOffX" value="0" step="1" class="num-input">
+          <label class="slider-label">Y</label>
+          <input type="number" id="eyeOffY" value="13" step="1" class="num-input">
+          <label class="slider-label">Z</label>
+          <input type="number" id="eyeOffZ" value="-61" step="1" class="num-input">
+        </div>
+        <div class="nh-slider-group" id="nhSliderGroup" style="display:none;">
+          <span class="slider-tag">NH</span>
+          <label class="slider-label">S</label>
+          <input type="number" id="nhScaleSlider" value="1.43" step="0.01" class="num-input">
+          <label class="slider-label">X</label>
+          <input type="number" id="nhOffX" value="0" step="1" class="num-input">
+          <label class="slider-label">Y</label>
+          <input type="number" id="nhOffY" value="0" step="1" class="num-input">
+          <label class="slider-label">Z</label>
+          <input type="number" id="nhOffZ" value="0" step="1" class="num-input">
+        </div>
+      </div>
+      <div class="top-left" style="gap:6px;">
         <button class="btn-upload glass-btn-pill">Upload to Canvas</button>
+        <button class="btn-todo glass-btn-pill" id="btnTodo">To-do</button>
       </div>
     </header>
+
+    <!-- To-do Popup -->
+    <div class="todo-popup hidden" id="todoPopup">
+      <div class="todo-header">
+        <h3>To-do</h3>
+        <button class="btn-icon" id="btnTodoClose"><span class="material-icons-outlined">close</span></button>
+      </div>
+      <div class="todo-list" id="todoList">
+        <label class="todo-item"><input type="checkbox"> 사진찍어서 슬롯에 넣기</label>
+        <label class="todo-item"><input type="checkbox"> 각 프리셋 구축</label>
+        <label class="todo-item"><input type="checkbox"> 저장하기 기능</label>
+        <label class="todo-item"><input type="checkbox"> 프리셋 저장 시 사진찍어서 넣기</label>
+      </div>
+    </div>
+
+    <!-- Situation Style Sidebar (left side) -->
+    <div class="situation-sidebar collapsed" id="situationSidebar">
+      <div class="situation-list">
+        <button class="situation-btn active" data-situation="daily" title="일상">
+          <span class="material-icons-outlined">light_mode</span>
+          <span class="situation-label">일상</span>
+        </button>
+        <div class="situation-divider"></div>
+        <button class="situation-btn" data-situation="formal" title="정장">
+          <span class="material-icons-outlined">business_center</span>
+          <span class="situation-label">정장</span>
+        </button>
+        <button class="situation-btn" data-situation="party" title="파티">
+          <span class="material-icons-outlined">celebration</span>
+          <span class="situation-label">파티</span>
+        </button>
+        <button class="situation-btn" data-situation="school" title="학교">
+          <span class="material-icons-outlined">school</span>
+          <span class="situation-label">학교</span>
+        </button>
+        <button class="situation-btn" data-situation="sleepwear" title="잠옷">
+          <span class="material-icons-outlined">bedtime</span>
+          <span class="situation-label">잠옷</span>
+        </button>
+        <button class="situation-btn" data-situation="sports" title="운동">
+          <span class="material-icons-outlined">fitness_center</span>
+          <span class="situation-label">운동</span>
+        </button>
+        <button class="situation-btn" data-situation="swim" title="수영">
+          <span class="material-icons-outlined">pool</span>
+          <span class="situation-label">수영</span>
+        </button>
+        <button class="situation-btn" data-situation="summer" title="여름옷">
+          <span class="material-icons-outlined">wb_sunny</span>
+          <span class="situation-label">여름옷</span>
+        </button>
+        <button class="situation-btn" data-situation="winter" title="겨울옷">
+          <span class="material-icons-outlined">ac_unit</span>
+          <span class="situation-label">겨울옷</span>
+        </button>
+      </div>
+      <!-- Situation slots (5 slots per situation) -->
+      <div class="situation-slots" id="situationSlots">
+        <!-- Populated by JS -->
+      </div>
+    </div>
 
     <!-- Outfit Bar (equipped items) - center-left of screen -->
     <div class="outfit-bar" id="outfitBar">
