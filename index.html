@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Character Customizer</title>
+  <link rel="stylesheet" href="styles.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+</head>
+<body>
+  <!-- Full-screen 3D Canvas (behind everything) -->
+  <canvas id="threeCanvas"></canvas>
+
+  <!-- All UI overlaid on top of 3D scene -->
+  <div class="ui-overlay">
+
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-left">
+        <button class="btn-back glass-btn"><span class="material-icons-outlined">arrow_back</span></button>
+        <span class="separator">|</span>
+        <span class="page-title">Create a Zoi</span>
+      </div>
+      <div class="top-center">
+        <div class="tool-group glass">
+          <button class="tool-btn"><span class="material-icons-outlined">crop_free</span></button>
+          <button class="tool-btn"><span class="material-icons-outlined">photo_camera</span></button>
+          <button class="tool-btn"><span class="material-icons-outlined">zoom_out_map</span></button>
+          <button class="tool-btn"><span class="material-icons-outlined">auto_fix_high</span></button>
+          <button class="tool-btn"><span class="material-icons-outlined">undo</span></button>
+          <button class="tool-btn"><span class="material-icons-outlined">redo</span></button>
+        </div>
+      </div>
+      <div class="top-right">
+        <button class="btn-upload glass-btn-pill">Upload to Canvas</button>
+      </div>
+    </header>
+
+    <!-- Outfit Bar (equipped items) - center-left of screen -->
+    <div class="outfit-bar" id="outfitBar">
+      <!-- Populated by JS -->
+    </div>
+
+    <!-- Left Panel (contextual) -->
+    <div class="left-panel" id="leftPanel">
+      <!-- Face tab: Profile panel -->
+      <div class="panel-section profile-panel" id="profilePanel">
+        <div class="panel-header">
+          <h3>Profile <span class="material-icons-outlined warning-icon">warning</span></h3>
+          <button class="btn-icon btn-random" data-section="profile" title="Random All"><span class="material-icons-outlined">casino</span></button>
+        </div>
+        <div class="profile-field">
+          <label>Name</label>
+          <div class="name-inputs">
+            <input type="text" placeholder="First" class="input-field glass-input" id="nameFirst">
+            <input type="text" placeholder="Last" class="input-field glass-input" id="nameLast">
+          </div>
+        </div>
+        <div class="profile-field">
+          <label>Age Group</label>
+          <div class="age-group-selector">
+            <button class="age-btn" data-age="child"><span class="material-icons-outlined">child_care</span></button>
+            <button class="age-btn" data-age="teen"><span class="material-icons-outlined">face</span></button>
+            <button class="age-btn active" data-age="young-adult"><span class="material-icons-outlined">person</span></button>
+            <button class="age-btn" data-age="adult"><span class="material-icons-outlined">person_outline</span></button>
+            <button class="age-btn" data-age="middle"><span class="material-icons-outlined">supervisor_account</span></button>
+            <button class="age-btn" data-age="senior"><span class="material-icons-outlined">elderly</span></button>
+          </div>
+        </div>
+        <div class="profile-field">
+          <label>Gender</label>
+          <div class="gender-selector">
+            <button class="gender-btn" data-gender="male"><span class="material-icons-outlined">male</span></button>
+            <button class="gender-btn active" data-gender="female"><span class="material-icons-outlined">female</span></button>
+            <button class="gender-btn" data-gender="other"><span class="material-icons-outlined">edit</span></button>
+          </div>
+        </div>
+
+        <div class="panel-header" style="margin-top: 20px;">
+          <h3>Temperament <span class="material-icons-outlined warning-icon">warning</span></h3>
+          <button class="btn-icon btn-random" data-section="temperament" title="Random"><span class="material-icons-outlined">casino</span></button>
+        </div>
+        <div class="temperament-box glass-inset" id="temperamentBox">
+          <div class="temperament-icon" id="temperamentIcon">?</div>
+          <span id="temperamentText">Please select a temperament.</span>
+        </div>
+
+        <div class="panel-header" style="margin-top: 20px;">
+          <h3>Ambition</h3>
+          <button class="btn-icon btn-random" data-section="ambition" title="Random"><span class="material-icons-outlined">casino</span></button>
+        </div>
+        <div class="ambition-box glass-inset" id="ambitionBox">
+          <span id="ambitionText">Please select an ambition.</span>
+          <button class="btn-icon"><span class="material-icons-outlined">edit</span></button>
+        </div>
+
+        <div class="panel-header" style="margin-top: 20px;">
+          <h3 class="optional-label">Desired Life <span class="optional-tag">(Optional)</span></h3>
+          <button class="btn-icon btn-random" data-section="desired-life" title="Random"><span class="material-icons-outlined">casino</span></button>
+        </div>
+        <div class="ambition-box glass-inset" id="desiredLifeBox">
+          <span id="desiredLifeText">Choose the life you wish for.</span>
+          <button class="btn-icon"><span class="material-icons-outlined">edit</span></button>
+        </div>
+      </div>
+
+      <!-- Outfit tab: Saved Looks panel -->
+      <div class="panel-section looks-panel hidden" id="looksPanel">
+        <div class="looks-grid">
+          <div class="look-card active">
+            <div class="look-thumb" style="background: linear-gradient(135deg, #e8d5c4, #c9a88a);">
+              <span class="look-badge"><span class="material-icons-outlined" style="font-size:14px;">bookmark</span></span>
+            </div>
+          </div>
+          <div class="look-card">
+            <div class="look-thumb" style="background: linear-gradient(135deg, #d4dce8, #a8b8cc);"></div>
+          </div>
+          <div class="look-card">
+            <div class="look-thumb" style="background: linear-gradient(135deg, #e8e0a0, #c4b860);"></div>
+          </div>
+          <div class="look-card">
+            <div class="look-thumb" style="background: linear-gradient(135deg, #f0f0f0, #d0d0d0);"></div>
+          </div>
+          <div class="look-card">
+            <div class="look-thumb" style="background: linear-gradient(135deg, #f5e6d8, #e0c8b0);"></div>
+          </div>
+          <div class="look-card add-look">
+            <div class="look-thumb">
+              <span class="add-icon">+</span>
+              <span class="add-text">룩 추가</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Face labels (floating on viewport) -->
+    <div class="face-labels" id="faceLabels">
+      <div class="face-label" data-subcat="face-preset" style="top: 30%;">
+        <span class="label-dot"></span> Face Presets
+      </div>
+      <div class="face-label" data-subcat="hair" style="top: 34%;">
+        <span class="label-dot"></span> Hair
+      </div>
+      <div class="face-label" data-subcat="skin" style="top: 38%;">
+        <span class="label-dot"></span> Skin
+      </div>
+      <div class="face-label" data-subcat="eyes" style="top: 42%;">
+        <span class="label-dot"></span> Eyes
+      </div>
+    </div>
+
+    <!-- Right Panel -->
+    <div class="right-panel" id="rightPanel">
+      <!-- Content injected by JS -->
+    </div>
+
+    <!-- Bottom Tab Bar -->
+    <div class="bottom-bar">
+      <div class="bottom-left">
+        <button class="btn-hide-ui"><span class="key-hint">U</span> Hide UI</button>
+        <button class="btn-studio glass-accent"><span class="material-icons-outlined">auto_fix_high</span> Studio</button>
+      </div>
+      <div class="bottom-tabs glass">
+        <button class="tab-btn active" data-tab="zoi-presets">Zoi Presets</button>
+        <button class="tab-btn" data-tab="style-preset">Style Preset</button>
+        <button class="tab-btn" data-tab="face">Face</button>
+        <button class="tab-btn" data-tab="body">Body</button>
+        <button class="tab-btn" data-tab="outfit">Outfit</button>
+        <button class="tab-btn" data-tab="accessories">Accessories</button>
+      </div>
+      <div class="bottom-right">
+        <button class="btn-complete glass-accent">Complete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading overlay -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loading-spinner"></div>
+    <div class="loading-text">Loading character...</div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+      "@pixiv/three-vrm": "https://cdn.jsdelivr.net/npm/@pixiv/three-vrm@3/lib/three-vrm.module.min.js"
+    }
+  }
+  </script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
