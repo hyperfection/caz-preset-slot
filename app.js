@@ -237,57 +237,76 @@ const BODY_ITEMS = [
   { id: 'body-5', label: 'Plus',      emoji: '🧍', apply: { target: 'bodyScale', scale: 1.25 } },
 ];
 
-// Presets apply multiple values at once
+// ===== PRESETS =====
+// Zoi Preset: profile + face + hair + skin + eyes + outfit (전체 캐릭터)
+// Uses part swap IDs: hair-X, top-X, bot-X, sho-X + color values for skin/eyes
 const ZOI_PRESET_ITEMS = [
   { id: 'zpreset-reset', type: 'reset' },
-  // Female
-  { id: 'zpreset-0', label: 'Yuna',     emoji: '👩', gender: 'female', apply: { preset: true, hair: 0x1c1318, skin: 0xf5d0b8, iris: 0x4a2a15, top: 0xf5f0eb, bottom: 0x48443e } },
-  { id: 'zpreset-1', label: 'Mina',     emoji: '👩', gender: 'female', apply: { preset: true, hair: 0x3d2010, skin: 0xf5deb3, iris: 0x8b6914, top: 0xf0a0b0, bottom: 0x1a1a1a } },
-  { id: 'zpreset-2', label: 'Sora',     emoji: '👩', gender: 'female', apply: { preset: true, hair: 0xc4a35a, skin: 0xfde8d0, iris: 0x4682b4, top: 0x87ceeb, bottom: 0x4169e1 } },
-  { id: 'zpreset-3', label: 'Hana',     emoji: '👩', gender: 'female', apply: { preset: true, hair: 0x722f37, skin: 0xe8c4a0, iris: 0x2e8b57, top: 0x1a1a1a, bottom: 0x696969 } },
-  { id: 'zpreset-4', label: 'Jina',     emoji: '👩', gender: 'female', apply: { preset: true, hair: 0xb76e79, skin: 0xf5d0b8, iris: 0x778899, top: 0xb0a0d0, bottom: 0xf0ece8 } },
-  { id: 'zpreset-5', label: 'Arin',     emoji: '👩', gender: 'female', apply: { preset: true, hair: 0x808080, skin: 0xd2a679, iris: 0xdaa520, top: 0x8fbc8f, bottom: 0x556b2f } },
-  { id: 'zpreset-6', label: 'Daeun',    emoji: '👩', gender: 'female', apply: { preset: true, hair: 0x1a1a2e, skin: 0xf5deb3, iris: 0x4a2a15, top: 0xf5deb3, bottom: 0xc3b091 } },
-  { id: 'zpreset-7', label: 'Chaeyeon', emoji: '👩', gender: 'female', apply: { preset: true, hair: 0x6b2c0f, skin: 0xf5d0b8, iris: 0xb8860b, top: 0x800020, bottom: 0x1a1a1a } },
-  // Male
-  { id: 'zpreset-8',  label: 'Jiho',    emoji: '👨', gender: 'male', apply: { preset: true, hair: 0x1c1318, skin: 0xf5d0b8, iris: 0x4a2a15, top: 0x1a1a1a, bottom: 0x48443e } },
-  { id: 'zpreset-9',  label: 'Taewon',  emoji: '👨', gender: 'male', apply: { preset: true, hair: 0x3d2010, skin: 0xe8c4a0, iris: 0x4a2a15, top: 0x36454f, bottom: 0x1a1a1a } },
-  { id: 'zpreset-10', label: 'Minjun',  emoji: '👨', gender: 'male', apply: { preset: true, hair: 0x1a1a2e, skin: 0xf5deb3, iris: 0x8b6914, top: 0xf5f0eb, bottom: 0x4169e1 } },
-  { id: 'zpreset-11', label: 'Seojun',  emoji: '👨', gender: 'male', apply: { preset: true, hair: 0x0a0a0a, skin: 0xd2a679, iris: 0x4a2a15, top: 0x808080, bottom: 0x696969 } },
-  { id: 'zpreset-12', label: 'Hyunwoo', emoji: '👨', gender: 'male', apply: { preset: true, hair: 0x8b4513, skin: 0xf5d0b8, iris: 0x2e8b57, top: 0x556b2f, bottom: 0xc3b091 } },
-  { id: 'zpreset-13', label: 'Dogyun',  emoji: '👨', gender: 'male', apply: { preset: true, hair: 0xc4a35a, skin: 0xfde8d0, iris: 0x778899, top: 0x87ceeb, bottom: 0xf0ece8 } },
+  // Female (6)
+  { id: 'zp-f0', label: 'Yuna',     emoji: '👩', gender: 'female', apply: { preset: true, skin: 0xf5d0b8, iris: 0x4a2a15, hair: 0x1c1318, top: 0xf5f0eb, bottom: 0x48443e,
+    parts: { hair:'hair-0', top:'top-c0', bottom:'bot-c0', shoes:'sho-c3' } } },
+  { id: 'zp-f1', label: 'Mina',     emoji: '👩', gender: 'female', apply: { preset: true, skin: 0xfde8d0, iris: 0x4682b4, hair: 0xc4a35a, top: 0x87ceeb, bottom: 0x4169e1,
+    parts: { hair:'hair-5', top:'top-c2', bottom:'bot-c1', shoes:'sho-c0' } } },
+  { id: 'zp-f2', label: 'Sora',     emoji: '👩', gender: 'female', apply: { preset: true, skin: 0xe8c4a0, iris: 0x2e8b57, hair: 0x722f37, top: 0x1a1a1a, bottom: 0x696969,
+    parts: { hair:'hair-7', top:'top-c5', bottom:'bot-c3', shoes:'sho-c2' } } },
+  { id: 'zp-f3', label: 'Hana',     emoji: '👩', gender: 'female', apply: { preset: true, skin: 0xf5deb3, iris: 0x8b6914, hair: 0x3d2010, top: 0xf0a0b0, bottom: 0x1a1a1a,
+    parts: { hair:'hair-16', top:'top-c8', bottom:'bot-c2', shoes:'sho-c5' } } },
+  { id: 'zp-f4', label: 'Jina',     emoji: '👩', gender: 'female', apply: { preset: true, skin: 0xf5d0b8, iris: 0x778899, hair: 0xb76e79, top: 0xb0a0d0, bottom: 0xf0ece8,
+    parts: { hair:'hair-9', top:'top-c1', bottom:'bot-c5', shoes:'sho-c1' } } },
+  { id: 'zp-f5', label: 'Arin',     emoji: '👩', gender: 'female', apply: { preset: true, skin: 0xd2a679, iris: 0xdaa520, hair: 0x808080, top: 0x8fbc8f, bottom: 0x556b2f,
+    parts: { hair:'hair-12', top:'top-c4', bottom:'bot-c6', shoes:'sho-c4' } } },
+  // Male (6)
+  { id: 'zp-m0', label: 'Jiho',     emoji: '👨', gender: 'male', apply: { preset: true, skin: 0xf5d0b8, iris: 0x4a2a15, hair: 0x1c1318, top: 0x1a1a1a, bottom: 0x48443e,
+    parts: { hair:'hair-10', top:'top-c0', bottom:'bot-c0', shoes:'sho-c3' } } },
+  { id: 'zp-m1', label: 'Taewon',   emoji: '👨', gender: 'male', apply: { preset: true, skin: 0xe8c4a0, iris: 0x4a2a15, hair: 0x3d2010, top: 0x36454f, bottom: 0x1a1a1a,
+    parts: { hair:'hair-11', top:'top-c5', bottom:'bot-c3', shoes:'sho-c2' } } },
+  { id: 'zp-m2', label: 'Minjun',   emoji: '👨', gender: 'male', apply: { preset: true, skin: 0xf5deb3, iris: 0x8b6914, hair: 0x1a1a2e, top: 0xf5f0eb, bottom: 0x4169e1,
+    parts: { hair:'hair-13', top:'top-c1', bottom:'bot-c1', shoes:'sho-c0' } } },
+  { id: 'zp-m3', label: 'Seojun',   emoji: '👨', gender: 'male', apply: { preset: true, skin: 0xd2a679, iris: 0x4a2a15, hair: 0x0a0a0a, top: 0x808080, bottom: 0x696969,
+    parts: { hair:'hair-12', top:'top-c9', bottom:'bot-c7', shoes:'sho-c4' } } },
+  { id: 'zp-m4', label: 'Hyunwoo',  emoji: '👨', gender: 'male', apply: { preset: true, skin: 0xf5d0b8, iris: 0x2e8b57, hair: 0x8b4513, top: 0x556b2f, bottom: 0xc3b091,
+    parts: { hair:'hair-11', top:'top-c7', bottom:'bot-c2', shoes:'sho-c5' } } },
+  { id: 'zp-m5', label: 'Dogyun',   emoji: '👨', gender: 'male', apply: { preset: true, skin: 0xfde8d0, iris: 0x778899, hair: 0xc4a35a, top: 0x87ceeb, bottom: 0xf0ece8,
+    parts: { hair:'hair-13', top:'top-c2', bottom:'bot-c5', shoes:'sho-c1' } } },
 ];
 
+// Style Preset: hair + outfit + accessories (스타일 전체)
 const STYLE_PRESET_ITEMS = [
   { id: 'spreset-reset', type: 'reset' },
-  { id: 'spreset-0', label: 'Casual Chic',  emoji: '👗', apply: { preset: true, hair: 0x3d2010, top: 0xf5f0eb, bottom: 0x4169e1 } },
-  { id: 'spreset-1', label: 'Street Cool',  emoji: '👗', apply: { preset: true, hair: 0x1c1318, top: 0x1a1a1a, bottom: 0x48443e } },
-  { id: 'spreset-2', label: 'Romantic',      emoji: '👗', apply: { preset: true, hair: 0xc4a35a, top: 0xf0a0b0, bottom: 0xf0ece8 } },
-  { id: 'spreset-3', label: 'Office Look',  emoji: '👗', apply: { preset: true, hair: 0x3d2010, top: 0x36454f, bottom: 0x696969 } },
-  { id: 'spreset-4', label: 'Sporty',       emoji: '👗', apply: { preset: true, hair: 0x1c1318, top: 0x87ceeb, bottom: 0x1a1a1a } },
-  { id: 'spreset-5', label: 'Bohemian',     emoji: '👗', apply: { preset: true, hair: 0xb8860b, top: 0xc19a6b, bottom: 0x8b4513 } },
-  { id: 'spreset-6', label: 'Minimal',      emoji: '👗', apply: { preset: true, hair: 0x1a1a2e, top: 0xf5f0eb, bottom: 0xf0ece8 } },
-  { id: 'spreset-7', label: 'Dark Mode',    emoji: '👗', apply: { preset: true, hair: 0x0a0a0a, top: 0x1a1a1a, bottom: 0x1a1a1a } },
+  { id: 'sp-0', label: 'Casual Chic',   emoji: '👗', apply: { preset: true, hair: 0x3d2010,
+    parts: { hair:'hair-3', top:'top-c1', bottom:'bot-c1', shoes:'sho-c0' } } },
+  { id: 'sp-1', label: 'Street Cool',   emoji: '👗', apply: { preset: true, hair: 0x1c1318,
+    parts: { hair:'hair-10', top:'top-c3', bottom:'bot-c0', shoes:'sho-c3' } } },
+  { id: 'sp-2', label: 'Formal',        emoji: '👗', apply: { preset: true, hair: 0x3d2010,
+    parts: { hair:'hair-1', top:'top-c5', bottom:'bot-c3', shoes:'sho-c2' } } },
+  { id: 'sp-3', label: 'Sporty',        emoji: '👗', apply: { preset: true, hair: 0x1c1318,
+    parts: { hair:'hair-10', top:'top-c4', bottom:'bot-c4', shoes:'sho-c0' } } },
+  { id: 'sp-4', label: 'Romantic',      emoji: '👗', apply: { preset: true, hair: 0xc4a35a,
+    parts: { hair:'hair-19', top:'top-c8', bottom:'bot-c5', shoes:'sho-c1' } } },
+  { id: 'sp-5', label: 'Dark Mode',     emoji: '👗', apply: { preset: true, hair: 0x0a0a0a,
+    parts: { hair:'hair-12', top:'top-c6', bottom:'bot-c2', shoes:'sho-c5' } } },
 ];
 
+// Face Preset: hair + skin + eyes (얼굴 전체)
 const FACE_PRESET_ITEMS = [
   { id: 'fpreset-reset', type: 'reset' },
-  { id: 'fpreset-0', label: 'Natural',     emoji: '😊', apply: { preset: true, hair: 0x1c1318, skin: 0xf5d0b8, iris: 0x4a2a15 } },
-  { id: 'fpreset-1', label: 'Warm Tone',   emoji: '😊', apply: { preset: true, hair: 0x8b4513, skin: 0xe8c4a0, iris: 0x8b6914 } },
-  { id: 'fpreset-2', label: 'Cool Tone',   emoji: '😊', apply: { preset: true, hair: 0x1a1a2e, skin: 0xfde8d0, iris: 0x4682b4 } },
-  { id: 'fpreset-3', label: 'Golden',      emoji: '😊', apply: { preset: true, hair: 0xc4a35a, skin: 0xf5deb3, iris: 0xdaa520 } },
-  { id: 'fpreset-4', label: 'Mysterious',  emoji: '😊', apply: { preset: true, hair: 0x0a0a0a, skin: 0xf5d0b8, iris: 0x778899 } },
-  { id: 'fpreset-5', label: 'Vivid',       emoji: '😊', apply: { preset: true, hair: 0x722f37, skin: 0xfde8d0, iris: 0x2e8b57 } },
+  { id: 'fp-0', label: 'Natural',      emoji: '😊', apply: { preset: true, skin: 0xf5d0b8, iris: 0x4a2a15, hair: 0x1c1318, parts: { hair:'hair-0' } } },
+  { id: 'fp-1', label: 'Warm Tone',    emoji: '😊', apply: { preset: true, skin: 0xe8c4a0, iris: 0x8b6914, hair: 0x8b4513, parts: { hair:'hair-1' } } },
+  { id: 'fp-2', label: 'Cool Tone',    emoji: '😊', apply: { preset: true, skin: 0xfde8d0, iris: 0x4682b4, hair: 0x1a1a2e, parts: { hair:'hair-4' } } },
+  { id: 'fp-3', label: 'Golden',       emoji: '😊', apply: { preset: true, skin: 0xf5deb3, iris: 0xdaa520, hair: 0xc4a35a, parts: { hair:'hair-5' } } },
+  { id: 'fp-4', label: 'Mysterious',   emoji: '😊', apply: { preset: true, skin: 0xf5d0b8, iris: 0x778899, hair: 0x0a0a0a, parts: { hair:'hair-12' } } },
+  { id: 'fp-5', label: 'Vivid',        emoji: '😊', apply: { preset: true, skin: 0xfde8d0, iris: 0x2e8b57, hair: 0x722f37, parts: { hair:'hair-7' } } },
 ];
 
+// Outfit Preset: top + bottom + shoes (의상 조합)
 const OUTFIT_PRESET_ITEMS = [
   { id: 'opreset-reset', type: 'reset' },
-  { id: 'opreset-0', label: 'Basic White+Cargo',  emoji: '👔', apply: { preset: true, top: 0xf5f0eb, bottom: 0x48443e } },
-  { id: 'opreset-1', label: 'All Black',          emoji: '👔', apply: { preset: true, top: 0x1a1a1a, bottom: 0x1a1a1a } },
-  { id: 'opreset-2', label: 'Denim on Denim',     emoji: '👔', apply: { preset: true, top: 0x4682b4, bottom: 0x4169e1 } },
-  { id: 'opreset-3', label: 'Earth Tone',         emoji: '👔', apply: { preset: true, top: 0xc19a6b, bottom: 0x556b2f } },
-  { id: 'opreset-4', label: 'Pastel',             emoji: '👔', apply: { preset: true, top: 0xb0a0d0, bottom: 0xf0ece8 } },
-  { id: 'opreset-5', label: 'Smart Casual',       emoji: '👔', apply: { preset: true, top: 0x36454f, bottom: 0xc3b091 } },
+  { id: 'op-0', label: 'Casual Basic',    emoji: '👔', apply: { preset: true, parts: { top:'top-c0', bottom:'bot-c0', shoes:'sho-c3' } } },
+  { id: 'op-1', label: 'All Black',       emoji: '👔', apply: { preset: true, parts: { top:'top-c6', bottom:'bot-c2', shoes:'sho-c5' } } },
+  { id: 'op-2', label: 'Smart Casual',    emoji: '👔', apply: { preset: true, parts: { top:'top-c5', bottom:'bot-c3', shoes:'sho-c2' } } },
+  { id: 'op-3', label: 'Sporty',          emoji: '👔', apply: { preset: true, parts: { top:'top-c4', bottom:'bot-c4', shoes:'sho-c0' } } },
+  { id: 'op-4', label: 'Street Style',    emoji: '👔', apply: { preset: true, parts: { top:'top-c3', bottom:'bot-c7', shoes:'sho-c4' } } },
+  { id: 'op-5', label: 'Weekend',         emoji: '👔', apply: { preset: true, parts: { top:'top-c2', bottom:'bot-c5', shoes:'sho-c1' } } },
 ];
 
 // ===== Tab Data Configuration =====
@@ -403,10 +422,12 @@ const state = {
   activeSubType: 0,
   gender: 'female',
   selectedItems: {
-    hair: 'hair-f0',
-    top: 'top-0',       // Shirt
-    bottom: 'bot-c0',   // Cargo Pants
-    shoes: 'sho-0',     // Default Shoes
+    hair: 'hair-0',       // Hair 1 Black
+    eyes: 'eye-0',        // Dark Brown eyes
+    skin: 'skin-1',       // Light skin
+    top: 'top-c0',        // Logo Tee
+    bottom: 'bot-c0',     // Cargo Pants
+    shoes: 'sho-c3',      // Boots
   },
   cameraTarget: new THREE.Vector3(0, 1.2, 0),
 };
@@ -892,19 +913,42 @@ async function applyItemToCharacter(itemId) {
   if (!item?.apply) return;
 
   if (item.apply.preset) {
-    // Preset: apply multiple targets
-    if (item.apply.hairStyle) {
-      setHairStyle(characterGroup, item.apply.hairStyle, item.apply.hair);
-    } else if (item.apply.hair !== undefined) {
-      // If preset is gendered, set appropriate default hair style
-      const defaultStyle = item.gender === 'male' ? 'short-crop' : 'bob';
-      setHairStyle(characterGroup, defaultStyle, item.apply.hair);
-    }
-    if (item.apply.top !== undefined) applyFns.top(item.apply.top);
-    if (item.apply.bottom !== undefined) applyFns.bottom(item.apply.bottom);
+    // Colors
     if (item.apply.skin !== undefined) applyFns.skin(item.apply.skin);
-    if (item.apply.iris !== undefined) applyFns.iris(item.apply.iris);
-    if (item.apply.shoe !== undefined) applyFns.shoe(item.apply.shoe);
+    if (item.apply.iris !== undefined) {
+      // Apply eye color via eye+color logic
+      const eyeColor = new THREE.Color(item.apply.iris);
+      const darkEye = eyeColor.clone().multiplyScalar(0.6);
+      characterGroup.traverse(c => {
+        if (c.isMesh && (c.parent?.name === 'part-eyes' || c.userData?.isEyePart)) {
+          const mats = Array.isArray(c.material) ? c.material : [c.material];
+          mats.forEach(mat => {
+            if (mat.color) mat.color.copy(eyeColor);
+            if (mat.uniforms?.litFactor) mat.uniforms.litFactor.value.copy(eyeColor);
+            if (mat.uniforms?.shadeColorFactor) mat.uniforms.shadeColorFactor.value.copy(darkEye);
+            mat.needsUpdate = true;
+          });
+        }
+      });
+    }
+    if (item.apply.hair !== undefined) changeHairColor(characterGroup, item.apply.hair);
+
+    // Swap VRM parts if specified
+    if (item.apply.parts) {
+      for (const [slotKey, partItemId] of Object.entries(item.apply.parts)) {
+        const partItem = findItemById(partItemId);
+        if (partItem?.apply) {
+          if (partItem.apply.target === 'part') {
+            await swapPart(characterGroup, partItem.apply.partKey, partItem.apply.path, !!partItem.apply.abs);
+          } else if (partItem.apply.target === 'hair+color') {
+            await swapPart(characterGroup, 'head', partItem.apply.path, true);
+            changeHairColor(characterGroup, partItem.apply.color);
+          }
+          state.selectedItems[slotKey] = partItemId;
+        }
+      }
+      renderOutfitBar();
+    }
   } else if (item.apply.target === 'eye+color') {
     // Eyes are always loaded as default part, change color of eye materials
     const eyeColor = new THREE.Color(item.apply.color);
@@ -1382,10 +1426,10 @@ function hideNHSliders() {
 switchTab('zoi-presets');
 renderSituationSlots();
 
-// Async character init
-initCharacter().then(() => {
-  applyItemToCharacter('hair-f0');
-  applyItemToCharacter('top-0');
-  applyItemToCharacter('bottom-0');
+// Async character init - apply all default items
+initCharacter().then(async () => {
+  for (const itemId of Object.values(state.selectedItems)) {
+    if (itemId) await applyItemToCharacter(itemId);
+  }
   renderOutfitBar();
 });
